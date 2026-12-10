@@ -33,7 +33,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self._vm = vm
         self.setWindowTitle(f"{APP_NAME} v{APP_VERSION}")
-        self.resize(620, 600)
+        self.setFixedSize(620, 600)
         self.setAcceptDrops(True)
 
         self._files_box = QGroupBox()
