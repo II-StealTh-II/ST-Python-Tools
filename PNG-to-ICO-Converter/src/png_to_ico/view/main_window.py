@@ -5,23 +5,24 @@ from pathlib import Path
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QCloseEvent, QDesktopServices, QDragEnterEvent, QDropEvent
 from PySide6.QtWidgets import (
-    QAbstractItemView,
     QCheckBox,
     QFileDialog,
     QFormLayout,
+    QGroupBox,
     QHBoxLayout,
     QLabel,
-    QListWidget,
     QMainWindow,
     QPlainTextEdit,
     QProgressBar,
     QPushButton,
+    QStyle,
     QVBoxLayout,
     QWidget,
 )
 
 from png_to_ico import APP_NAME, APP_VERSION
 from png_to_ico.model import converter
+from png_to_ico.view.drop_list import DropList
 from png_to_ico.viewmodel.main_viewmodel import MainViewModel
 
 MAX_FOLDERS_TO_OPEN = 5  # 탐색기 창이 한꺼번에 너무 많이 열리지 않도록 제한
@@ -32,38 +33,51 @@ class MainWindow(QMainWindow):
         super().__init__()
         self._vm = vm
         self.setWindowTitle(f"{APP_NAME} v{APP_VERSION}")
-        self.resize(600, 500)
+        self.resize(620, 600)
         self.setAcceptDrops(True)
 
-        self._file_list = QListWidget()
-        self._file_list.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
-        self._file_list.setToolTip("PNG 파일을 이곳에 끌어다 놓으세요")
-        self._add_button = QPushButton("파일 추가…")
-        self._remove_button = QPushButton("선택 삭제")
-        self._clear_button = QPushButton("모두 지우기")
+        self._files_box = QGroupBox()
+        self._file_list = DropList("PNG 파일을 여기에 끌어다 놓으세요\n또는 [파일 추가…]를 누르세요")
+        self._add_button = self._button("파일 추가…", QStyle.StandardPixmap.SP_DialogOpenButton)
+        self._remove_button = self._button("선택 삭제", QStyle.StandardPixmap.SP_TrashIcon)
+        self._clear_button = self._button("모두 지우기", QStyle.StandardPixmap.SP_DialogResetButton)
 
         self._output_label = QLabel()
-        self._output_browse = QPushButton("폴더 지정…")
+        self._output_label.setWordWrap(True)
+        self._output_browse = self._button("폴더 지정…", QStyle.StandardPixmap.SP_DirOpenIcon)
         self._output_reset = QPushButton("PNG와 같은 폴더")
         self._open_after = QCheckBox("변환이 끝나면 결과 폴더 열기")
         self._open_after.setChecked(True)
 
-        self._start_button = QPushButton("변환 시작")
-        self._cancel_button = QPushButton("취소")
+        self._start_button = self._button("변환 시작", QStyle.StandardPixmap.SP_MediaPlay)
+        self._start_button.setDefault(True)
+        self._start_button.setMinimumHeight(36)
+        self._start_button.setStyleSheet("font-weight: bold; padding: 0 18px;")
+        self._cancel_button = self._button("취소", QStyle.StandardPixmap.SP_DialogCancelButton)
+        self._cancel_button.setMinimumHeight(36)
         self._progress = QProgressBar()
+        self._progress.setFormat("%v / %m")
+        self._progress.setMinimumHeight(24)
         self._log = QPlainTextEdit()
         self._log.setReadOnly(True)
+        self._log.setPlaceholderText("변환 결과가 여기에 표시됩니다")
 
         self._build_layout()
         self._bind()
         self._on_output_root_changed(None)
         self._on_files_changed(vm.files)
 
+    def _button(self, text: str, icon: QStyle.StandardPixmap) -> QPushButton:
+        return QPushButton(self.style().standardIcon(icon), text)
+
     def _build_layout(self) -> None:
         list_buttons = QHBoxLayout()
         for button in (self._add_button, self._remove_button, self._clear_button):
             list_buttons.addWidget(button)
         list_buttons.addStretch()
+        files_layout = QVBoxLayout(self._files_box)
+        files_layout.addWidget(self._file_list)
+        files_layout.addLayout(list_buttons)
 
         output_row = QHBoxLayout()
         output_row.addWidget(self._output_label, 1)
@@ -71,8 +85,11 @@ class MainWindow(QMainWindow):
         output_row.addWidget(self._output_reset)
 
         sizes = ", ".join(str(s) for s in sorted(converter.ICON_SIZES))
-        settings = QFormLayout()
-        settings.addRow("포함 크기", QLabel(f"{sizes} 픽셀"))
+        size_label = QLabel(f"{sizes} 픽셀")
+        size_label.setWordWrap(True)
+        settings_box = QGroupBox("설정")
+        settings = QFormLayout(settings_box)
+        settings.addRow("포함 크기", size_label)
         settings.addRow("저장 위치", output_row)
         settings.addRow("", self._open_after)
 
@@ -81,14 +98,16 @@ class MainWindow(QMainWindow):
         run_row.addWidget(self._start_button)
         run_row.addWidget(self._cancel_button)
 
+        log_box = QGroupBox("결과")
+        QVBoxLayout(log_box).addWidget(self._log)
+
         root = QVBoxLayout()
-        root.addWidget(QLabel("변환할 PNG (끌어다 놓아도 됩니다)"))
-        root.addWidget(self._file_list, 2)
-        root.addLayout(list_buttons)
-        root.addLayout(settings)
+        root.setContentsMargins(12, 12, 12, 12)
+        root.setSpacing(10)
+        root.addWidget(self._files_box, 3)
+        root.addWidget(settings_box)
         root.addLayout(run_row)
-        root.addWidget(QLabel("결과"))
-        root.addWidget(self._log, 1)
+        root.addWidget(log_box, 2)
 
         central = QWidget()
         central.setLayout(root)
@@ -146,9 +165,8 @@ class MainWindow(QMainWindow):
 
     # --- 상태 반영 ---
     def _on_files_changed(self, files: list[Path]) -> None:
-        self._file_list.clear()
-        for path in files:
-            self._file_list.addItem(str(path))
+        self._file_list.set_paths(files)
+        self._files_box.setTitle(f"변환할 PNG ({len(files)}개)")
         self._on_busy_changed(self._vm.busy)
 
     def _on_output_root_changed(self, path: Path | None) -> None:
