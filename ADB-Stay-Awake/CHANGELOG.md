@@ -1,5 +1,7 @@
 # 변경 기록
 
+## [Unreleased]
+
 ## [1.0.0] - 2026-12-10
 ### 추가
 - ADB로 연결된 기기의 "화면 켜짐 상태 유지"를 켜고 끄는 Qt6(PySide6) GUI 프로그램 `ADB Stay Awake`

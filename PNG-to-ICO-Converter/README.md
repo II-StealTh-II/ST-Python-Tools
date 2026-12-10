@@ -4,12 +4,12 @@ PNG 이미지를 **여러 해상도가 담긴 ICO 아이콘**으로 변환하는
 exe·바로가기·작업 표시줄 어디서나 선명하게 보이도록, 크기마다 LANCZOS 필터로 따로 축소해 담습니다.
 
 ## 다운로드
-[Releases](https://github.com/II-StealTh-II/ST-Python-Tools/releases) 페이지에서 제목이 `PNG to ICO Converter`로 시작하는 릴리스의 `PNG to ICO Converter.exe`를 받으세요.
+[Releases](https://github.com/II-StealTh-II/ST-Python-Tools/releases) 페이지에서 `PNG to ICO Converter v1.0.0`처럼 제목이 `PNG to ICO Converter`로 시작하는 릴리스, 또는 여러 도구를 함께 담은 `ST-Python-Tools v1.0.0` 릴리스의 `PNG to ICO Converter.exe`를 받으세요.
 설치 없이 바로 실행되며, Python이 없어도 됩니다.
 
 ## 사용법
 1. PNG 파일을 창에 **끌어다 놓거나** `파일 추가…`로 고릅니다. 여러 개를 담아도 됩니다.
-2. **저장 위치**를 고릅니다. 기본값은 PNG와 같은 폴더입니다.
+2. ICO에 담을 **크기**(16~512 픽셀)와 **저장 위치**를 고릅니다. 기본값은 16~256 픽셀, PNG와 같은 폴더입니다.
 3. `변환 시작`을 누르면 진행 막대와 결과 로그가 표시됩니다. 도중에 `취소`할 수 있습니다.
 4. `변환이 끝나면 결과 폴더 열기`가 켜져 있으면 끝난 뒤 탐색기로 결과 폴더를 엽니다 (최대 5개).
 
@@ -39,11 +39,19 @@ python -m venv .venv
 앱 아이콘은 `tools/make_icon.py`가 코드로 그립니다: `.\.venv\Scripts\python.exe tools\make_icon.py`
 
 ## 버전 관리
-이 프로젝트는 [ST-Python-Tools](https://github.com/II-StealTh-II/ST-Python-Tools) 저장소의 `PNG-to-ICO-Converter` 폴더에 있습니다.
+이 프로젝트는 여러 도구를 함께 담는 [ST-Python-Tools](https://github.com/II-StealTh-II/ST-Python-Tools) 저장소의 `PNG-to-ICO-Converter` 폴더에 있습니다.
 
-- 변경 사항은 `CHANGELOG.md`의 `[Unreleased]` 섹션에 쌓아 두었다가 릴리스할 때 버전 번호로 바꿉니다.
-- 태그는 `png-to-ico-converter/v1.0.0`처럼 프로젝트 이름을 앞에 붙입니다.
-- 릴리스 제목은 `PNG to ICO Converter 1.0.0`처럼 프로젝트 이름으로 시작합니다.
+- 변경 사항은 이 폴더의 `CHANGELOG.md`에서 `[Unreleased]` 섹션에 쌓아 두었다가, 릴리스할 때 버전 번호로 바꿉니다.
+- 릴리스 전에 `APP_VERSION`과 CHANGELOG의 버전을 똑같이 맞춥니다. 다르면 릴리스 빌드가 멈춥니다.
+
+### 릴리스 (GitHub Actions 자동 빌드)
+| 경우 | 방법 | 태그 | 릴리스 제목 |
+|---|---|---|---|
+| 이 도구만 | `png-to-ico-converter/v1.0.0` 태그 푸시 | `png-to-ico-converter/v1.0.0` | `PNG to ICO Converter v1.0.0` |
+| 여러 도구를 한 번에 (버전이 같을 때) | Actions 탭 → `Release` → `Run workflow`에서 도구 체크, 버전 입력 | `v1.0.0` | `ST-Python-Tools v1.0.0` |
+
+수동 실행에서 도구를 하나만 체크하면 태그 푸시와 같은 단독 릴리스가 됩니다.
+빌드 대상 목록은 저장소의 `.github/release-tools.json`, 워크플로는 `.github/workflows/release.yml`에 있습니다.
 
 ## 폴더 구조
 | 경로 | 설명 | Git 포함 |

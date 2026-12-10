@@ -4,7 +4,7 @@ PDF 파일을 **페이지마다 PNG 이미지 한 장씩**으로 변환하는 Wi
 팩스 앱으로 보낼 이미지처럼, PDF를 페이지별 이미지로 빠르게 만들 때 씁니다.
 
 ## 다운로드
-[Releases](https://github.com/II-StealTh-II/ST-Python-Tools/releases) 페이지에서 제목이 `PDF to PNG Converter`로 시작하는 릴리스의 `PDF to PNG Converter.exe`를 받으세요.
+[Releases](https://github.com/II-StealTh-II/ST-Python-Tools/releases) 페이지에서 `PDF to PNG Converter v1.0.0`처럼 제목이 `PDF to PNG Converter`로 시작하는 릴리스, 또는 여러 도구를 함께 담은 `ST-Python-Tools v1.0.0` 릴리스의 `PDF to PNG Converter.exe`를 받으세요.
 설치 없이 바로 실행되며, Python이 없어도 됩니다.
 
 ## 사용법
@@ -69,23 +69,31 @@ python -m venv .venv
 이 프로젝트는 여러 도구를 함께 담는 [ST-Python-Tools](https://github.com/II-StealTh-II/ST-Python-Tools) 저장소의 `PDF-to-PNG-Converter` 폴더에 있습니다.
 
 - 변경 사항은 이 폴더의 `CHANGELOG.md`에서 `[Unreleased]` 섹션에 쌓아 두었다가, 릴리스할 때 버전 번호로 바꿉니다.
-- 태그는 다른 도구와 겹치지 않도록 `pdf-to-png-converter/v1.0.0`처럼 프로젝트 이름을 앞에 붙입니다.
-- 릴리스 제목은 `PDF to PNG Converter 1.0.0`처럼 프로젝트 이름으로 시작합니다.
+- 릴리스 전에 `APP_VERSION`과 CHANGELOG의 버전을 똑같이 맞춥니다. 다르면 릴리스 빌드가 멈춥니다.
+
+### 릴리스 (GitHub Actions 자동 빌드)
+| 경우 | 방법 | 태그 | 릴리스 제목 |
+|---|---|---|---|
+| 이 도구만 | `pdf-to-png-converter/v1.0.0` 태그 푸시 | `pdf-to-png-converter/v1.0.0` | `PDF to PNG Converter v1.0.0` |
+| 여러 도구를 한 번에 (버전이 같을 때) | Actions 탭 → `Release` → `Run workflow`에서 도구 체크, 버전 입력 | `v1.0.0` | `ST-Python-Tools v1.0.0` |
+
+수동 실행에서 도구를 하나만 체크하면 태그 푸시와 같은 단독 릴리스가 됩니다.
+빌드 대상 목록은 저장소의 `.github/release-tools.json`, 워크플로는 `.github/workflows/release.yml`에 있습니다.
 
 ## 폴더 구조
 | 경로 | 설명 | Git 포함 |
 |---|---|---|
 | `src/pdf_to_png/model/` | PDF→PNG 변환 로직 (Qt와 무관) | O |
 | `src/pdf_to_png/viewmodel/` | 화면 상태 관리, 백그라운드 변환 작업 | O |
-| `src/pdf_to_png/view/` | Qt 창 (목록, 설정, 진행 표시) | O |
+| `src/pdf_to_png/view/Main.qml` | 화면 (QML, Windows 11 스타일) | O |
 | `src/pdf_to_png/__main__.py` | 진입점 | O |
 | `src/pdf_to_png/assets/app.ico` | 앱 아이콘 | O |
 | `tools/make_icon.py` | 앱 아이콘 생성 스크립트 | O |
-| `build.ps1` | exe 빌드 스크립트 | O |
+| `build.ps1`, `build.spec` | exe 빌드 스크립트와 PyInstaller 설정 (쓰지 않는 Qt 구성 요소 제외) | O |
 | `requirements.txt` | 의존성 목록 (PyMuPDF, PySide6, PyInstaller) | O |
 | `README.md`, `CHANGELOG.md` | 문서 | O |
 | `.venv/` | 가상환경 | X |
-| `build/`, `dist/`, `*.spec` | 빌드 중간 파일·결과물 | X |
+| `build/`, `dist/` | 빌드 중간 파일·결과물 | X |
 | `*.lnk` | 개인 바로가기 | X |
 
 ## 사용한 라이브러리
