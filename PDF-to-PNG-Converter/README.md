@@ -8,15 +8,17 @@ PDF 파일을 **페이지마다 PNG 이미지 한 장씩**으로 변환하는 Wi
 설치 없이 바로 실행되며, Python이 없어도 됩니다.
 
 ## 사용법
-| 방법 | 동작 |
-|---|---|
-| PDF를 `PdfToPng.exe`(또는 바로가기)에 **끌어다 놓기** | 바로 변환합니다. 여러 파일을 한꺼번에 놓아도 됩니다 |
-| `PdfToPng.exe` **더블클릭** | 파일 선택 창이 열립니다 |
+`PdfToPng.exe`를 실행하면 변환 창이 열립니다.
 
-변환이 끝나면 결과 알림 창이 뜨고, 실패한 파일이 있으면 오류 창으로 알려 줍니다.
+1. PDF 파일을 창에 **끌어다 놓거나** `파일 추가…`로 고릅니다. 여러 개를 담아도 됩니다.
+2. **해상도**(기본 200 DPI)와 **저장 위치**를 고릅니다.
+3. `변환 시작`을 누르면 진행 막대와 결과 로그가 표시됩니다. 도중에 `취소`할 수 있습니다.
+4. `변환이 끝나면 결과 폴더 열기`가 켜져 있으면 끝난 뒤 탐색기로 결과 폴더를 엽니다.
+
+PDF를 `PdfToPng.exe`(또는 바로가기)에 끌어다 놓으면 그 파일들이 목록에 담긴 채로 창이 열립니다.
 
 ### 결과물 위치
-PDF가 있는 폴더에 `<파일명>_png` 폴더가 만들어집니다.
+PDF가 있는 폴더(또는 지정한 저장 위치)에 `<파일명>_png` 폴더가 만들어집니다.
 
 ```
 문서.pdf
@@ -30,11 +32,11 @@ PDF가 있는 폴더에 `<파일명>_png` 폴더가 만들어집니다.
 - 같은 이름의 파일이 이미 있으면 덮어씁니다.
 
 ### 출력 형식
-- 해상도: **200 DPI** (A4 기준 1654×2339 픽셀)
+- 해상도: 기본 **200 DPI** (A4 기준 1654×2339 픽셀), 100~400 DPI 중 선택 가능
 - 색상: 원본 그대로(컬러)
 
 200 DPI는 팩스의 고화질(Fine) 모드(204×196 DPI)와 비슷한 수준입니다.
-흑백 변환이나 해상도 조정은 팩스 앱에서 처리하므로 따로 하지 않습니다.
+흑백 변환은 팩스 앱에서 처리하므로 따로 하지 않습니다.
 
 ## 바로가기 만들기
 `PdfToPng.exe`를 원하는 폴더에 두고, 오른쪽 클릭 → **추가 옵션 표시 → 바로 가기 만들기**로 만든 바로가기를 바탕화면 등에 두면 됩니다.
@@ -50,14 +52,17 @@ python -m venv .venv
 ```
 
 결과물은 `dist\PdfToPng.exe`에 만들어집니다.
-해상도를 바꾸려면 `pdf_to_png.py`의 `DPI` 값을 고친 뒤 다시 빌드하세요.
+개발 중에는 빌드 없이 `$env:PYTHONPATH='src'; .\.venv\Scripts\python.exe -m pdf_to_png`로 바로 실행할 수 있습니다.
 
 ## 폴더 구조
 | 경로 | 설명 | Git 포함 |
 |---|---|---|
-| `pdf_to_png.py` | 변환 프로그램 소스 | O |
+| `src/pdf_to_png/model/` | PDF→PNG 변환 로직 (Qt와 무관) | O |
+| `src/pdf_to_png/viewmodel/` | 화면 상태 관리, 백그라운드 변환 작업 | O |
+| `src/pdf_to_png/view/` | Qt 창 (목록, 설정, 진행 표시) | O |
+| `src/pdf_to_png/__main__.py` | 진입점 | O |
 | `build.ps1` | exe 빌드 스크립트 | O |
-| `requirements.txt` | 의존성 목록 (PyMuPDF, PyInstaller) | O |
+| `requirements.txt` | 의존성 목록 (PyMuPDF, PySide6, PyInstaller) | O |
 | `README.md`, `CHANGELOG.md` | 문서 | O |
 | `.venv/` | 가상환경 | X |
 | `build/`, `dist/`, `*.spec` | 빌드 중간 파일·결과물 | X |
@@ -65,4 +70,5 @@ python -m venv .venv
 
 ## 사용한 라이브러리
 - [PyMuPDF](https://github.com/pymupdf/PyMuPDF): PDF 렌더링 (AGPL-3.0)
+- [PySide6](https://doc.qt.io/qtforpython-6/): Qt6 GUI (LGPL-3.0)
 - [PyInstaller](https://github.com/pyinstaller/pyinstaller): exe 패키징
