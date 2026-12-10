@@ -5,3 +5,4 @@ from pathlib import Path
 APP_NAME = "PNG to ICO Converter"
 APP_VERSION = "1.0.0"
 APP_ICON = Path(__file__).parent / "assets" / "app.ico"
+MAIN_QML = Path(__file__).parent / "view" / "Main.qml"

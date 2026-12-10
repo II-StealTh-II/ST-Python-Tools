@@ -7,10 +7,8 @@ from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
 
-from png_to_ico import APP_ICON, APP_NAME, APP_VERSION
+from png_to_ico import APP_ICON, APP_NAME, APP_VERSION, MAIN_QML
 from png_to_ico.viewmodel.main_viewmodel import MainViewModel
-
-MAIN_QML = Path(__file__).parent / "view" / "Main.qml"
 
 
 def main() -> int:
