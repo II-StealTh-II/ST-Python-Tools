@@ -12,10 +12,11 @@ class ConversionWorker(QThread):
     message = Signal(str)
     fileDone = Signal(Path)  # 만들어진 ICO 경로
 
-    def __init__(self, files: list[Path], output_root: Path | None) -> None:
+    def __init__(self, files: list[Path], output_root: Path | None, sizes: list[int]) -> None:
         super().__init__()
         self._files = files
         self._output_root = output_root
+        self._sizes = sizes
 
     def run(self) -> None:
         total = len(self._files)
@@ -25,7 +26,7 @@ class ConversionWorker(QThread):
                 self.message.emit("사용자가 변환을 취소했습니다")
                 return
             try:
-                target = converter.convert(path, self._output_root)
+                target = converter.convert(path, self._output_root, self._sizes)
             except Exception as e:
                 self.message.emit(f"실패 · {path.name}: {e}")
             else:

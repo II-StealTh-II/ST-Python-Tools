@@ -15,7 +15,7 @@ ApplicationWindow {
 
     title: `${appName} v${appVersion}`
     width: 620
-    height: 640
+    height: 720
     minimumWidth: width
     maximumWidth: width
     minimumHeight: height
@@ -160,8 +160,40 @@ ApplicationWindow {
                 columnSpacing: 16
                 rowSpacing: 8
 
-                Label { text: "포함 크기"; opacity: 0.7 }
-                Label { text: `${window.vm.iconSizes} 픽셀`; Layout.fillWidth: true }
+                Label {
+                    text: "포함 크기"
+                    opacity: 0.7
+                    Layout.alignment: Qt.AlignTop
+                    Layout.topMargin: 8
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Repeater {
+                            model: window.vm.availableSizes
+                            CheckBox {
+                                required property int modelData
+                                text: modelData
+                                checked: window.vm.selectedSizes.includes(modelData)
+                                enabled: !window.vm.busy
+                                onToggled: window.vm.setSizeSelected(modelData, checked)
+                            }
+                        }
+                    }
+                    RowLayout {
+                        spacing: 4
+                        Button { text: "기본(16~256)"; flat: true; enabled: !window.vm.busy; onClicked: window.vm.selectSizePreset("default") }
+                        Button { text: "모두(16~512)"; flat: true; enabled: !window.vm.busy; onClicked: window.vm.selectSizePreset("all") }
+                        Button { text: "모두 해제"; flat: true; enabled: !window.vm.busy; onClicked: window.vm.selectSizePreset("none") }
+                        Label {
+                            text: window.vm.selectedSizes.length === 0 ? "크기를 하나 이상 고르세요" : ""
+                            color: "#C42B1C"
+                        }
+                    }
+                }
 
                 Label { text: "저장 위치"; opacity: 0.7 }
                 RowLayout {
@@ -222,7 +254,7 @@ ApplicationWindow {
             Button {
                 text: "변환 시작"
                 highlighted: true
-                enabled: !window.vm.busy && window.vm.files.length > 0
+                enabled: !window.vm.busy && window.vm.files.length > 0 && window.vm.selectedSizes.length > 0
                 onClicked: window.vm.start()
             }
         }

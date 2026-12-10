@@ -20,6 +20,7 @@ class MainViewModel(QObject):
     busyChanged = Signal()
     progressChanged = Signal()
     logChanged = Signal()
+    sizesChanged = Signal()
     conversionFinished = Signal(list)  # 결과 폴더 URL 문자열 목록
 
     def __init__(self) -> None:
@@ -31,6 +32,7 @@ class MainViewModel(QObject):
         self._done = 0
         self._total = 0
         self._log: list[str] = []
+        self._sizes: set[int] = set(converter.DEFAULT_SIZES)
 
     # --- QML 속성 ---
     def _get_files(self) -> list[dict]:
@@ -51,8 +53,11 @@ class MainViewModel(QObject):
     def _get_log(self) -> str:
         return "\n".join(self._log)
 
-    def _get_icon_sizes(self) -> str:
-        return ", ".join(str(s) for s in sorted(converter.ICON_SIZES))
+    def _get_available_sizes(self) -> list[int]:
+        return list(converter.AVAILABLE_SIZES)
+
+    def _get_selected_sizes(self) -> list[int]:
+        return sorted(self._sizes)
 
     files = Property("QVariantList", _get_files, notify=filesChanged)
     outputRoot = Property(str, _get_output_root, notify=outputRootChanged)
@@ -60,7 +65,29 @@ class MainViewModel(QObject):
     progressDone = Property(int, _get_done, notify=progressChanged)
     progressTotal = Property(int, _get_total, notify=progressChanged)
     log = Property(str, _get_log, notify=logChanged)
-    iconSizes = Property(str, _get_icon_sizes, constant=True)
+    availableSizes = Property("QVariantList", _get_available_sizes, constant=True)
+    selectedSizes = Property("QVariantList", _get_selected_sizes, notify=sizesChanged)
+
+    @Slot(int, bool)
+    def setSizeSelected(self, size: int, selected: bool) -> None:
+        if size not in converter.AVAILABLE_SIZES:
+            return
+        if selected:
+            self._sizes.add(size)
+        else:
+            self._sizes.discard(size)
+        self.sizesChanged.emit()
+
+    @Slot(str)
+    def selectSizePreset(self, preset: str) -> None:
+        """'default'(16~256), 'all'(16~512), 'none' 중 하나로 한꺼번에 고른다."""
+        presets = {
+            "default": converter.DEFAULT_SIZES,
+            "all": converter.AVAILABLE_SIZES,
+            "none": (),
+        }
+        self._sizes = set(presets.get(preset, converter.DEFAULT_SIZES))
+        self.sizesChanged.emit()
 
     # --- QML 동작 ---
     def add_files(self, paths: list[Path]) -> None:
@@ -98,13 +125,13 @@ class MainViewModel(QObject):
 
     @Slot()
     def start(self) -> None:
-        if self._worker is not None or not self._files:
+        if self._worker is not None or not self._files or not self._sizes:
             return
         self._out_dirs = []
         self._log.clear()
         self.logChanged.emit()
         self._on_progress(0, len(self._files))
-        worker = ConversionWorker(list(self._files), self._output_root)
+        worker = ConversionWorker(list(self._files), self._output_root, sorted(self._sizes))
         worker.progress.connect(self._on_progress)
         worker.message.connect(self._append_log)
         worker.fileDone.connect(lambda target: self._out_dirs.append(target.parent))

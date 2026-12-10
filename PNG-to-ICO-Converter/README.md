@@ -18,7 +18,9 @@ PNG를 exe(또는 바로가기)에 끌어다 놓으면 그 파일들이 목록�
 
 ### 출력 형식
 - 파일 이름: `<파일명>.ico` (같은 이름이 있으면 덮어씀)
-- 포함 크기: 16, 20, 24, 32, 40, 48, 64, 96, 128, 256 픽셀
+- 포함 크기: 16, 20, 24, 32, 40, 48, 64, 96, 128, 256, 512 픽셀 중 원하는 것만 고를 수 있음 (기본값은 16~256)
+  - `기본(16~256)`, `모두(16~512)`, `모두 해제` 버튼으로 한꺼번에 고를 수 있습니다.
+  - 512는 고해상도 화면용입니다. ICO 표준 크기 칸은 256까지라, 512는 PNG 압축 항목으로 담깁니다 (Windows Vista 이상).
 - 정사각형이 아닌 이미지는 늘리지 않고 투명 여백을 넣어 가운데에 맞춥니다.
 - 원본은 256×256 이상이면 가장 선명합니다.
 
@@ -48,13 +50,13 @@ python -m venv .venv
 |---|---|---|
 | `src/png_to_ico/model/` | PNG→ICO 변환 로직 (Qt와 무관) | O |
 | `src/png_to_ico/viewmodel/` | 화면 상태 관리, 백그라운드 변환 작업 | O |
-| `src/png_to_ico/view/` | Qt 창 | O |
+| `src/png_to_ico/view/Main.qml` | 화면 (QML, Windows 11 스타일) | O |
 | `src/png_to_ico/__main__.py` | 진입점 | O |
 | `src/png_to_ico/assets/app.ico` | 앱 아이콘 | O |
 | `tools/make_icon.py` | 앱 아이콘 생성 스크립트 | O |
-| `build.ps1` | exe 빌드 스크립트 | O |
+| `build.ps1`, `build.spec` | exe 빌드 스크립트와 PyInstaller 설정 (쓰지 않는 Qt 구성 요소 제외) | O |
 | `requirements.txt` | 의존성 목록 (Pillow, PySide6, PyInstaller) | O |
-| `.venv/`, `build/`, `dist/`, `*.spec` | 가상환경·빌드 결과물 | X |
+| `.venv/`, `build/`, `dist/` | 가상환경·빌드 결과물 | X |
 
 ## 사용한 라이브러리
 - [Pillow](https://python-pillow.github.io/): 이미지 처리·ICO 저장 (MIT-CMU)
