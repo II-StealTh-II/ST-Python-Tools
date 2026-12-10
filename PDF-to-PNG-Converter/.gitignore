@@ -1,0 +1,17 @@
+# 가상환경
+.venv/
+
+# PyInstaller 빌드 결과물 (build.ps1로 다시 생성됨)
+build/
+dist/
+*.spec
+
+# Python 캐시
+__pycache__/
+*.py[cod]
+
+# 바로가기 (PC마다 경로가 달라 각자 생성)
+*.lnk
+
+# 변환 결과물
+*_png/
