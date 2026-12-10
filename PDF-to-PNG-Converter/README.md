@@ -4,7 +4,7 @@ PDF 파일을 **페이지마다 PNG 이미지 한 장씩**으로 변환하는 Wi
 팩스 앱으로 보낼 이미지처럼, PDF를 페이지별 이미지로 빠르게 만들 때 씁니다.
 
 ## 다운로드
-[Releases](../../releases) 페이지에서 `PDF to PNG Converter.exe`를 받으세요.
+[Releases](https://github.com/II-StealTh-II/ST-Python-Tools/releases) 페이지에서 제목이 `PDF to PNG Converter`로 시작하는 릴리스의 `PDF to PNG Converter.exe`를 받으세요.
 설치 없이 바로 실행되며, Python이 없어도 됩니다.
 
 ## 사용법
@@ -64,6 +64,13 @@ python -m venv .venv
 ```powershell
 .\.venv\Scripts\python.exe tools\make_icon.py
 ```
+
+## 버전 관리
+이 프로젝트는 여러 도구를 함께 담는 [ST-Python-Tools](https://github.com/II-StealTh-II/ST-Python-Tools) 저장소의 `PDF-to-PNG-Converter` 폴더에 있습니다.
+
+- 변경 사항은 이 폴더의 `CHANGELOG.md`에서 `[Unreleased]` 섹션에 쌓아 두었다가, 릴리스할 때 버전 번호로 바꿉니다.
+- 태그는 다른 도구와 겹치지 않도록 `pdf-to-png-converter/v1.1.0`처럼 프로젝트 이름을 앞에 붙입니다.
+- 릴리스 제목은 `PDF to PNG Converter 1.1.0`처럼 프로젝트 이름으로 시작합니다.
 
 ## 폴더 구조
 | 경로 | 설명 | Git 포함 |
