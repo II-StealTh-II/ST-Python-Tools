@@ -14,4 +14,4 @@ __pycache__/
 *.lnk
 
 # 변환 결과물
-*_png/
+/*_png/
