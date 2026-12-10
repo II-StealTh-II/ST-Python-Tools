@@ -3,6 +3,10 @@
 ADB로 연결된 Android 기기의 개발자 옵션 **"화면 켜짐 상태 유지"**를 버튼 하나로 켜고 끄는 Windows 프로그램입니다.
 ADB 작업 중에 기기 화면이 꺼지지 않게 할 때 씁니다.
 
+## 다운로드
+[Releases](https://github.com/II-StealTh-II/ST-Python-Tools/releases) 페이지에서 제목이 `ADB Stay Awake`로 시작하는 릴리스의 `ADB Stay Awake.exe`를 받으세요.
+설치 없이 바로 실행되며, Python이 없어도 됩니다.
+
 ## 사용법
 `ADB Stay Awake.exe`를 실행하면 창이 열립니다.
 
@@ -43,6 +47,13 @@ python -m venv .venv
 ```powershell
 .\.venv\Scripts\python.exe scripts\make_icon.py
 ```
+
+## 버전 관리
+이 프로젝트는 여러 도구를 함께 담는 [ST-Python-Tools](https://github.com/II-StealTh-II/ST-Python-Tools) 저장소의 `ADB-Stay-Awake` 폴더에 있습니다.
+
+- 변경 사항은 이 폴더의 `CHANGELOG.md`에서 `[Unreleased]` 섹션에 쌓아 두었다가, 릴리스할 때 버전 번호로 바꿉니다.
+- 태그는 다른 도구와 겹치지 않도록 `adb-stay-awake/v1.0.0`처럼 프로젝트 이름을 앞에 붙입니다.
+- 릴리스 제목은 `ADB Stay Awake 1.0.0`처럼 프로젝트 이름으로 시작합니다.
 
 ## 폴더 구조
 | 경로 | 설명 | Git 포함 |
