@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from adb_stay_awake import APP_NAME, APP_VERSION
 from adb_stay_awake.ui.view_model import MainViewModel
 
 
@@ -17,7 +18,7 @@ class MainWindow(QWidget):
     def __init__(self, view_model: MainViewModel) -> None:
         super().__init__()
         self._view_model = view_model
-        self.setWindowTitle("ADB Stay Awake")
+        self.setWindowTitle(f"{APP_NAME} v{APP_VERSION}")
         self.setMinimumWidth(340)
 
         self._device_combo = QComboBox()

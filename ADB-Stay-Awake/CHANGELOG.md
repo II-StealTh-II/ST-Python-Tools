@@ -7,3 +7,4 @@
 - adb 미설치·명령 실패·응답 시간 초과(10초) 시 오류 창 표시
 - 단일 실행 파일 빌드 스크립트(`scripts/build.ps1`, 결과물 `dist\ADB Stay Awake.exe`)
 - 앱 아이콘 (exe와 창에 적용, `scripts/make_icon.py`로 생성)
+- 창 제목에 버전 표시 (`ADB Stay Awake v1.0.0`, 버전은 `adb_stay_awake/__init__.py`의 `APP_VERSION`)
