@@ -1,7 +1,9 @@
-# PdfToPng.exe 빌드 스크립트 (결과: dist\PdfToPng.exe)
+# 'PDF to PNG Converter.exe' 빌드 스크립트 (결과: dist\PDF to PNG Converter.exe)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
-.\.venv\Scripts\python.exe -m PyInstaller --noconfirm --onefile --windowed --name PdfToPng `
+.\.venv\Scripts\python.exe -m PyInstaller --noconfirm --onefile --windowed --name 'PDF to PNG Converter' `
+    --icon src\pdf_to_png\assets\app.ico `
+    --add-data 'src\pdf_to_png\assets;pdf_to_png\assets' `
     --paths src `
     --exclude-module tkinter `
     --exclude-module onnxruntime --exclude-module numpy --exclude-module networkx `

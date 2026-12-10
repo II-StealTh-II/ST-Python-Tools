@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### 변경
+- 프로그램 이름을 `PDF to PNG Converter`로 바꿈 (실행 파일: `PDF to PNG Converter.exe`)
 - tkinter 대신 Qt6(PySide6) 기반 GUI 창으로 바꿈
 - 코드를 MVVM 구조(`src/pdf_to_png/model`, `viewmodel`, `view`)로 나눔
 ### 추가
@@ -10,6 +11,9 @@
 - 저장 위치를 원하는 폴더로 지정 (기본값은 PDF와 같은 폴더)
 - 진행 막대, 결과 로그, 변환 취소
 - 변환이 끝나면 결과 폴더 열기 (선택)
+- 앱 아이콘 (exe와 창에 적용, `tools/make_icon.py`로 생성)
+### 제거
+- 이전 tkinter 스크립트 `pdf_to_png.py`
 
 ## [1.0.0] - 2026-12-10
 ### 추가
