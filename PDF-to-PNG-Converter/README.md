@@ -13,7 +13,9 @@ PDF 파일을 **페이지마다 PNG 이미지 한 장씩**으로 변환하는 Wi
 1. PDF 파일을 창에 **끌어다 놓거나** `파일 추가…`로 고릅니다. 여러 개를 담아도 됩니다.
 2. **해상도**(기본 200 DPI)와 **저장 위치**를 고릅니다.
 3. `변환 시작`을 누르면 진행 막대와 결과 로그가 표시됩니다. 도중에 `취소`할 수 있습니다.
-4. `변환이 끝나면 결과 폴더 열기`가 켜져 있으면 끝난 뒤 탐색기로 결과 폴더를 엽니다.
+4. `변환이 끝나면 결과 폴더 열기`가 켜져 있으면 끝난 뒤 탐색기로 결과 폴더를 엽니다. 탐색기 창이 너무 많이 뜨지 않도록 최대 5개까지만 엽니다.
+
+PDF가 아닌 파일이나 이미 목록에 있는 파일은 담지 않고 건너뜁니다. 건너뛴 PDF가 아닌 파일은 결과 로그에 표시됩니다.
 
 PDF를 `PDF to PNG Converter.exe`(또는 바로가기)에 끌어다 놓으면 그 파일들이 목록에 담긴 채로 창이 열립니다.
 
@@ -45,6 +47,8 @@ PDF가 있는 폴더(또는 지정한 저장 위치)에 `<파일명>_png` 폴더
 ## 직접 빌드하기
 필요한 것: Windows, Python 3.14
 
+의존성은 프로젝트 폴더의 가상환경(`.venv`)에만 설치합니다.
+
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
@@ -53,6 +57,13 @@ python -m venv .venv
 
 결과물은 `dist\PDF to PNG Converter.exe`에 만들어집니다.
 개발 중에는 빌드 없이 `$env:PYTHONPATH='src'; .\.venv\Scripts\python.exe -m pdf_to_png`로 바로 실행할 수 있습니다.
+
+### 앱 아이콘 다시 만들기
+아이콘은 `tools/make_icon.py`가 코드로 그립니다. 디자인을 고친 뒤 아래 명령으로 `src/pdf_to_png/assets/app.ico`를 다시 만들고 빌드하세요.
+
+```powershell
+.\.venv\Scripts\python.exe tools\make_icon.py
+```
 
 ## 폴더 구조
 | 경로 | 설명 | Git 포함 |

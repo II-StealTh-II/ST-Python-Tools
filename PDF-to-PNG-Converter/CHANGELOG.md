@@ -4,6 +4,7 @@
 ### 변경
 - 프로그램 이름을 `PDF to PNG Converter`로 바꿈 (실행 파일: `PDF to PNG Converter.exe`)
 - tkinter 대신 Qt6(PySide6) 기반 GUI 창으로 바꿈
+- 빌드 스크립트가 `python -m PyInstaller`로 빌드하도록 바꿈
 - 코드를 MVVM 구조(`src/pdf_to_png/model`, `viewmodel`, `view`)로 나눔
 ### 추가
 - 창에 PDF를 끌어다 놓거나 `파일 추가`로 여러 파일을 목록에 담아 한꺼번에 변환
