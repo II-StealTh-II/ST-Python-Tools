@@ -1,20 +1,26 @@
-"""메인 화면의 상태(파일 목록, 저장 위치, 진행 상황)를 관리한다."""
+"""메인 화면의 상태(파일 목록, 저장 위치, 진행 상황)를 QML에 속성으로 공개한다."""
 
 from pathlib import Path
 
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 
 from png_to_ico.model import converter
 from png_to_ico.viewmodel.conversion_worker import ConversionWorker
 
 
+def _to_path(url: QUrl | str) -> Path:
+    """QML이 넘기는 file:/// URL(또는 일반 경로)을 Path로 바꾼다."""
+    qurl = QUrl(url)
+    return Path(qurl.toLocalFile() if qurl.isLocalFile() else str(url))
+
+
 class MainViewModel(QObject):
-    filesChanged = Signal(list)  # list[Path]
-    outputRootChanged = Signal(object)  # Path | None
-    busyChanged = Signal(bool)
-    progressChanged = Signal(int, int)
-    logMessage = Signal(str)
-    conversionFinished = Signal(list)  # 결과가 담긴 폴더 list[Path]
+    filesChanged = Signal()
+    outputRootChanged = Signal()
+    busyChanged = Signal()
+    progressChanged = Signal()
+    logChanged = Signal()
+    conversionFinished = Signal(list)  # 결과 폴더 URL 문자열 목록
 
     def __init__(self) -> None:
         super().__init__()
@@ -22,66 +28,116 @@ class MainViewModel(QObject):
         self._output_root: Path | None = None
         self._worker: ConversionWorker | None = None
         self._out_dirs: list[Path] = []
+        self._done = 0
+        self._total = 0
+        self._log: list[str] = []
 
-    @property
-    def files(self) -> list[Path]:
-        return list(self._files)
+    # --- QML 속성 ---
+    def _get_files(self) -> list[dict]:
+        return [{"name": p.name, "path": str(p)} for p in self._files]
 
-    @property
-    def output_root(self) -> Path | None:
-        return self._output_root
+    def _get_output_root(self) -> str:
+        return str(self._output_root) if self._output_root else ""
 
-    @property
-    def busy(self) -> bool:
+    def _get_busy(self) -> bool:
         return self._worker is not None
 
+    def _get_done(self) -> int:
+        return self._done
+
+    def _get_total(self) -> int:
+        return self._total
+
+    def _get_log(self) -> str:
+        return "\n".join(self._log)
+
+    def _get_icon_sizes(self) -> str:
+        return ", ".join(str(s) for s in sorted(converter.ICON_SIZES))
+
+    files = Property("QVariantList", _get_files, notify=filesChanged)
+    outputRoot = Property(str, _get_output_root, notify=outputRootChanged)
+    busy = Property(bool, _get_busy, notify=busyChanged)
+    progressDone = Property(int, _get_done, notify=progressChanged)
+    progressTotal = Property(int, _get_total, notify=progressChanged)
+    log = Property(str, _get_log, notify=logChanged)
+    iconSizes = Property(str, _get_icon_sizes, constant=True)
+
+    # --- QML 동작 ---
     def add_files(self, paths: list[Path]) -> None:
         for path in paths:
             if path.suffix.lower() not in converter.INPUT_SUFFIXES or not path.is_file():
-                self.logMessage.emit(f"건너뜀 · {path.name}: PNG 파일이 아닙니다")
+                self._append_log(f"건너뜀 · {path.name}: PNG 파일이 아닙니다")
             elif path not in self._files:
                 self._files.append(path)
-        self.filesChanged.emit(self.files)
+        self.filesChanged.emit()
 
-    def remove_files(self, indexes: list[int]) -> None:
-        for i in sorted(indexes, reverse=True):
-            del self._files[i]
-        self.filesChanged.emit(self.files)
+    @Slot(list)
+    def addUrls(self, urls: list) -> None:
+        self.add_files([_to_path(u) for u in urls])
 
-    def clear_files(self) -> None:
+    @Slot(int)
+    def removeAt(self, index: int) -> None:
+        if 0 <= index < len(self._files):
+            del self._files[index]
+            self.filesChanged.emit()
+
+    @Slot()
+    def clearFiles(self) -> None:
         self._files.clear()
-        self.filesChanged.emit(self.files)
+        self.filesChanged.emit()
 
-    def set_output_root(self, path: Path | None) -> None:
-        self._output_root = path
-        self.outputRootChanged.emit(path)
+    @Slot(QUrl)
+    def setOutputRoot(self, url: QUrl) -> None:
+        self._output_root = _to_path(url)
+        self.outputRootChanged.emit()
 
+    @Slot()
+    def resetOutputRoot(self) -> None:
+        self._output_root = None
+        self.outputRootChanged.emit()
+
+    @Slot()
     def start(self) -> None:
-        if self.busy or not self._files:
+        if self._worker is not None or not self._files:
             return
         self._out_dirs = []
-        worker = ConversionWorker(self.files, self._output_root)
-        worker.progress.connect(self.progressChanged)
-        worker.message.connect(self.logMessage)
+        self._log.clear()
+        self.logChanged.emit()
+        self._on_progress(0, len(self._files))
+        worker = ConversionWorker(list(self._files), self._output_root)
+        worker.progress.connect(self._on_progress)
+        worker.message.connect(self._append_log)
         worker.fileDone.connect(lambda target: self._out_dirs.append(target.parent))
         worker.finished.connect(self._on_finished)
         self._worker = worker
-        self.busyChanged.emit(True)
+        self.busyChanged.emit()
         worker.start()
 
+    @Slot()
     def cancel(self) -> None:
         if self._worker is not None:
             self._worker.requestInterruption()
 
+    @Slot()
     def shutdown(self) -> None:
         """창을 닫을 때 진행 중인 작업을 멈추고 끝날 때까지 기다린다."""
         if self._worker is not None:
             self._worker.requestInterruption()
             self._worker.wait()
 
+    # --- 내부 ---
+    def _append_log(self, line: str) -> None:
+        self._log.append(line)
+        self.logChanged.emit()
+
+    def _on_progress(self, done: int, total: int) -> None:
+        self._done, self._total = done, total
+        self.progressChanged.emit()
+
     def _on_finished(self) -> None:
         if self._worker is not None:
             self._worker.deleteLater()
         self._worker = None
-        self.busyChanged.emit(False)
-        self.conversionFinished.emit(list(dict.fromkeys(self._out_dirs)))
+        self.busyChanged.emit()
+        dirs = dict.fromkeys(self._out_dirs)
+        self.conversionFinished.emit([QUrl.fromLocalFile(str(d)).toString() for d in dirs])

@@ -3,23 +3,30 @@
 import sys
 from pathlib import Path
 
-from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QApplication
+from PySide6.QtGui import QGuiApplication, QIcon
+from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtQuickControls2 import QQuickStyle
 
 from png_to_ico import APP_ICON, APP_NAME, APP_VERSION
-from png_to_ico.view.main_window import MainWindow
 from png_to_ico.viewmodel.main_viewmodel import MainViewModel
+
+MAIN_QML = Path(__file__).parent / "view" / "Main.qml"
 
 
 def main() -> int:
-    app = QApplication(sys.argv)
+    QQuickStyle.setStyle("FluentWinUI3")
+    app = QGuiApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(APP_VERSION)
     app.setWindowIcon(QIcon(str(APP_ICON)))
+
     vm = MainViewModel()
-    window = MainWindow(vm)
     vm.add_files([Path(arg) for arg in sys.argv[1:]])
-    window.show()
+    engine = QQmlApplicationEngine()
+    engine.setInitialProperties({"vm": vm, "appName": APP_NAME, "appVersion": APP_VERSION})
+    engine.load(MAIN_QML)
+    if not engine.rootObjects():
+        return 1  # QML 오류는 엔진이 이미 콘솔에 출력함
     return app.exec()
 
 

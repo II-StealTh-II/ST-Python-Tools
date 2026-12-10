@@ -1,6 +1,9 @@
 # 변경 기록
 
 ## [Unreleased]
+### 화면
+- 화면을 QML(Qt Quick)과 Windows 11 스타일(FluentWinUI3)로 새로 만듦: 머리글, 카드형 영역, 강조된 `변환 시작` 버튼, 목록 항목마다 ✕ 삭제 버튼, 끌어다 놓을 때 목록 테두리 강조
+
 ### 추가
 - PNG를 다중 해상도(16~256 픽셀, 10가지 크기) ICO 아이콘으로 변환하는 Qt6(PySide6) 기반 Windows 프로그램 `PNG to ICO Converter.exe`
   - 기존 tkinter 스크립트(`ico_convert.pyw`)를 옮겨 와 GUI를 새로 만듦

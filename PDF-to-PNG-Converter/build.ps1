@@ -4,6 +4,7 @@ Set-Location $PSScriptRoot
 .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --onefile --windowed --name 'PDF to PNG Converter' `
     --icon src\pdf_to_png\assets\app.ico `
     --add-data 'src\pdf_to_png\assets;pdf_to_png\assets' `
+    --add-data 'src\pdf_to_png\view\Main.qml;pdf_to_png\view' `
     --paths src `
     --exclude-module tkinter `
     --exclude-module onnxruntime --exclude-module numpy --exclude-module networkx `
