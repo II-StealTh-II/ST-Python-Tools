@@ -1,0 +1,26 @@
+{
+  "adb-stay-awake": {
+    "name": "ADB Stay Awake",
+    "dir": "ADB-Stay-Awake",
+    "version_file": "adb_stay_awake/__init__.py",
+    "requirements": "requirements-dev.txt",
+    "build_script": "scripts/build.ps1",
+    "exe": "dist/ADB Stay Awake.exe"
+  },
+  "pdf-to-png-converter": {
+    "name": "PDF to PNG Converter",
+    "dir": "PDF-to-PNG-Converter",
+    "version_file": "src/pdf_to_png/__init__.py",
+    "requirements": "requirements.txt",
+    "build_script": "build.ps1",
+    "exe": "dist/PDF to PNG Converter.exe"
+  },
+  "png-to-ico-converter": {
+    "name": "PNG to ICO Converter",
+    "dir": "PNG-to-ICO-Converter",
+    "version_file": "src/png_to_ico/__init__.py",
+    "requirements": "requirements.txt",
+    "build_script": "build.ps1",
+    "exe": "dist/PNG to ICO Converter.exe"
+  }
+}

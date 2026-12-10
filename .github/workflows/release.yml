@@ -1,0 +1,108 @@
+# 릴리스 빌드
+# - 도구 하나: <도구 id>/v<버전> 태그 푸시 (예: png-to-ico-converter/v1.0.0)
+# - 여러 도구를 한 릴리스로: Actions 탭에서 수동 실행 후 도구 체크, 버전 입력
+name: Release
+
+on:
+  push:
+    tags:
+      - "adb-stay-awake/v*"
+      - "pdf-to-png-converter/v*"
+      - "png-to-ico-converter/v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "버전 (예: 1.0.0). 체크한 도구의 APP_VERSION·CHANGELOG와 같아야 함"
+        required: true
+        type: string
+      adb-stay-awake:
+        description: "ADB Stay Awake"
+        type: boolean
+        default: false
+      pdf-to-png-converter:
+        description: "PDF to PNG Converter"
+        type: boolean
+        default: false
+      png-to-ico-converter:
+        description: "PNG to ICO Converter"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      tag: ${{ steps.plan.outputs.tag }}
+      title: ${{ steps.plan.outputs.title }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUTS_JSON: ${{ toJSON(inputs) }}
+        run: python .github/scripts/release_plan.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: release-notes.md
+
+  build:
+    needs: plan
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        tool: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: ${{ matrix.tool.dir }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: 가상환경과 의존성 준비
+        run: |
+          python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install -r ${{ matrix.tool.requirements }}
+      - name: 빌드
+        run: |
+          & ".\${{ matrix.tool.build_script }}"
+          if (-not (Test-Path "${{ matrix.tool.exe }}")) { throw "exe가 만들어지지 않았습니다" }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.tool.id }}
+          path: ${{ matrix.tool.dir }}/${{ matrix.tool.exe }}
+          if-no-files-found: error
+
+  release:
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+      - name: 릴리스 만들기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          TITLE: ${{ needs.plan.outputs.title }}
+        run: |
+          shopt -s globstar
+          gh release create "$TAG" artifacts/*/**/*.exe \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$TITLE" \
+            --notes-file artifacts/release-notes/release-notes.md \
+            --target "$GITHUB_SHA"
