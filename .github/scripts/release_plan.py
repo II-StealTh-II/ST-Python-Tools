@@ -27,7 +27,7 @@ def selection() -> tuple[list[str], str]:
     if os.environ["EVENT_NAME"] == "push":
         tool_id, _, version = os.environ["REF_NAME"].partition("/v")
         if tool_id not in TOOLS or not version:
-            fail(f"태그 형식이 잘못되었습니다: {os.environ['REF_NAME']} (예: png-to-ico-converter/v1.0.0)")
+            fail(f"태그 형식이 잘못되었습니다: {os.environ['REF_NAME']} (예: image-converter/v1.0.0)")
         return [tool_id], version
     inputs = json.loads(os.environ["INPUTS_JSON"])
     selected = [tool_id for tool_id in TOOLS if inputs.get(tool_id) in (True, "true")]

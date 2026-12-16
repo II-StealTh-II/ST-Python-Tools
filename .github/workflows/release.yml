@@ -1,5 +1,5 @@
 # 릴리스 빌드
-# - 도구 하나: <도구 id>/v<버전> 태그 푸시 (예: png-to-ico-converter/v1.0.0)
+# - 도구 하나: <도구 id>/v<버전> 태그 푸시 (예: image-converter/v1.0.0)
 # - 여러 도구를 한 릴리스로: Actions 탭에서 수동 실행 후 도구 체크, 버전 입력
 name: Release
 
@@ -7,8 +7,7 @@ on:
   push:
     tags:
       - "adb-stay-awake/v*"
-      - "pdf-to-png-converter/v*"
-      - "png-to-ico-converter/v*"
+      - "image-converter/v*"
   workflow_dispatch:
     inputs:
       version:
@@ -19,12 +18,8 @@ on:
         description: "ADB Stay Awake"
         type: boolean
         default: false
-      pdf-to-png-converter:
-        description: "PDF to PNG Converter"
-        type: boolean
-        default: false
-      png-to-ico-converter:
-        description: "PNG to ICO Converter"
+      image-converter:
+        description: "Image Converter"
         type: boolean
         default: false
 

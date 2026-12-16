@@ -1,0 +1,85 @@
+# Image Converter
+
+이미지와 PDF를 **원하는 포맷으로 변환**하고, 여러 파일을 **PDF 하나로 합치는** Windows 프로그램입니다.
+
+## 다운로드
+[Releases](https://github.com/II-StealTh-II/ST-Python-Tools/releases) 페이지에서 제목이 `Image Converter`로 시작하는 릴리스의 `Image Converter.exe`를 받으세요.
+설치 없이 바로 실행되며, Python이 없어도 됩니다.
+
+## 지원 포맷
+| 포맷 | 입력 | 출력 | 비고 |
+|---|:-:|:-:|---|
+| PNG | O | O | |
+| JPG | O | O | 투명한 부분은 흰색 |
+| WebP | O | O | 움직이는 이미지 지원 |
+| AVIF | O | O | 움직이는 이미지 지원 |
+| HEIC | O | X | 아이폰 사진 |
+| GIF | O | O | 움직이는 이미지 지원, 256색, 반투명 없음 |
+| APNG | O | O | 움직이는 PNG. 확장자는 `.png` |
+| BMP | O | O | 투명한 부분은 흰색 |
+| ICO | O | O | 16~512 픽셀 중 담을 크기 선택 |
+| PDF | O | O | 이미지로 변환할 때 100~400 DPI 선택 |
+
+## 사용법
+1. 파일을 창에 **끌어다 놓거나** `파일 추가…`로 고릅니다. 여러 포맷을 섞어 담아도 됩니다.
+2. **변환 포맷**과 **저장 위치**를 고릅니다. 포맷에 따라 해상도, 품질, 아이콘 크기 설정이 나타납니다.
+3. `변환 시작`을 누릅니다. 도중에 `취소`할 수 있습니다.
+4. `변환이 끝나면 결과 폴더 열기`가 켜져 있으면 결과 폴더를 최대 5개까지 엽니다.
+
+파일을 `Image Converter.exe`(또는 바로가기)에 끌어다 놓으면 목록에 담긴 채로 창이 열립니다.
+
+### PDF 하나로 합치기
+변환 포맷을 `PDF`로 고르고 `PDF 하나로 합치기`를 켜면, 목록의 이미지와 PDF를 **순서대로** 합칩니다.
+순서는 ▲▼로 바꿉니다. 끄면 이미지마다 PDF가 하나씩 만들어집니다.
+
+- 결과는 첫 번째 파일의 폴더(또는 지정한 저장 위치)에 `<첫 파일명>_합본.pdf`로 저장됩니다.
+- 이미지는 비율 그대로 한 장이 한 페이지가 되며, 긴 변이 A4 길이(297mm)를 넘지 않게 줄여 배치합니다.
+- 읽지 못하는 파일이 하나라도 있으면 저장하지 않고 어떤 파일인지 알려 줍니다.
+
+### 결과물
+- 이미지는 원본과 같은 폴더(또는 지정한 저장 위치)에 `<파일명>.<확장자>`로 저장됩니다.
+- PDF를 이미지로 바꾸면 `<파일명>_<포맷>` 폴더에 페이지마다 한 장씩 저장됩니다 (예: `문서_png\문서_01.png`).
+- 같은 이름이 이미 있으면 덮어쓰지 않고 `사진 (2).png`처럼 번호를 붙입니다.
+
+### 알아 둘 점
+- 움직이는 이미지를 PNG·JPG·BMP·ICO·PDF로 바꾸면 첫 프레임만 저장됩니다.
+- 이미지로 변환할 때 색은 sRGB로 맞추고, 촬영 정보(날짜·위치 등)는 저장하지 않습니다. JPG를 PDF에 담을 때는 원본 데이터를 그대로 넣을 수 있어 촬영 정보가 남을 수 있습니다.
+- 암호가 걸린 PDF는 변환할 수 없습니다.
+
+## 직접 빌드하기
+필요한 것: Windows, Python 3.14
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\build.ps1
+```
+
+결과물은 `dist\Image Converter.exe`에 만들어집니다.
+
+| 작업 | 명령 |
+|---|---|
+| 빌드 없이 실행 | `$env:PYTHONPATH='src'; .\.venv\Scripts\python.exe -m image_converter` |
+| 테스트 | `$env:PYTHONPATH='src'; .\.venv\Scripts\python.exe -m unittest discover tests` |
+| 앱 아이콘 다시 만들기 | `.\.venv\Scripts\python.exe tools\make_icon.py` |
+
+## 릴리스 (GitHub Actions 자동 빌드)
+1. `CHANGELOG.md`의 `[Unreleased]`를 버전 번호로 바꾸고 `APP_VERSION`과 똑같이 맞춥니다. 다르면 릴리스 빌드가 멈춥니다.
+2. `image-converter/v1.0.0` 형식의 태그를 푸시합니다. 버전이 같은 여러 도구를 한 번에 올릴 때는 Actions 탭의 `Release`를 수동 실행합니다.
+
+## 폴더 구조
+| 경로 | 설명 |
+|---|---|
+| `src/image_converter/model/` | 포맷 정의, 읽기·쓰기, 변환 로직 (Qt와 무관) |
+| `src/image_converter/viewmodel/` | 화면 상태 관리, 백그라운드 변환 작업 |
+| `src/image_converter/view/` | 화면 (QML, Windows 11 스타일) |
+| `tests/` | 변환 로직 테스트 |
+| `tools/make_icon.py` | 앱 아이콘 생성 스크립트 |
+| `build.ps1`, `build.spec` | exe 빌드 스크립트와 PyInstaller 설정 |
+
+## 사용한 라이브러리
+- [Pillow](https://python-pillow.github.io/): 이미지 처리 (MIT-CMU)
+- [pillow-heif](https://github.com/bigcat88/pillow_heif): HEIC 읽기
+- [PyMuPDF](https://github.com/pymupdf/PyMuPDF): PDF 처리 (AGPL-3.0)
+- [PySide6](https://doc.qt.io/qtforpython-6/): Qt6 GUI (LGPL-3.0)
+- [PyInstaller](https://github.com/pyinstaller/pyinstaller): exe 패키징
