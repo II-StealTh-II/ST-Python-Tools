@@ -62,6 +62,8 @@ GridLayout {
         id: qualityRow
         visible: root.options.usesQuality
         Slider {
+            // 스타일이 막대를 여백과 손잡이 반지름만큼 안쪽에서 시작하므로, 막대가 다른 설정과 같은 위치에서 시작하게 당긴다
+            Layout.leftMargin: -(leftPadding + handle.width / 2)
             Layout.preferredWidth: 260
             from: 10
             to: 100
