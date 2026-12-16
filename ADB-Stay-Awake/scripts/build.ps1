@@ -3,8 +3,8 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 Set-Location $root
 
-& .\.venv\Scripts\pip.exe install -q -r requirements-dev.txt
-& .\.venv\Scripts\pyinstaller.exe `
+& .\.venv\Scripts\python.exe -m pip install -q -r requirements-dev.txt
+& .\.venv\Scripts\python.exe -m PyInstaller `
     --noconfirm --clean --onefile --windowed `
     --name 'ADB Stay Awake' `
     --icon "$root\adb_stay_awake\resources\app.ico" `

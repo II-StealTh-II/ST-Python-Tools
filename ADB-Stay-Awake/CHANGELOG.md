@@ -1,6 +1,8 @@
 # 변경 기록
 
 ## [Unreleased]
+### 수정
+- 프로젝트 폴더를 옮긴 뒤에도 빌드되도록 `scripts/build.ps1`이 pip와 PyInstaller를 `python.exe -m`으로 실행
 
 ## [1.0.0] - 2026-12-10
 ### 추가
