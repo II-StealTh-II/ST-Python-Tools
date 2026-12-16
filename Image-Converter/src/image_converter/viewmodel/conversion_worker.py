@@ -51,10 +51,12 @@ class ConversionWorker(QThread):
         self._set_total(sum(steps.values()))
 
         finished = 0
+        digits = len(str(len(self._files)))
+        numbers = {path: f"{i:0{digits}d}" for i, path in enumerate(self._files, start=1)}
         for path, count in steps.items():
             self._check_cancelled()
             try:
-                result = converter.convert(path, self._options, self._on_step)
+                result = converter.convert(path, self._options, self._on_step, numbers[path])
             except Cancelled:
                 raise
             except Exception as e:

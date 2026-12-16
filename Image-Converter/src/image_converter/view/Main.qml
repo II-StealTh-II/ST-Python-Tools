@@ -16,12 +16,16 @@ ApplicationWindow {
 
     title: `${appName} v${appVersion}`
     width: 620
-    height: 760
+    height: 790
     minimumWidth: width
     maximumWidth: width
     minimumHeight: height
     maximumHeight: height
     visible: true
+
+    function openFolders(urls) {
+        urls.slice(0, maxFoldersToOpen).forEach(u => Qt.openUrlExternally(u))
+    }
 
     onClosing: vm.shutdown()
 
@@ -30,7 +34,7 @@ ApplicationWindow {
         function onConversionFinished(urls) {
             if (!openAfter.checked)
                 return
-            urls.slice(0, window.maxFoldersToOpen).forEach(u => Qt.openUrlExternally(u))
+            window.openFolders(urls)
         }
     }
 
@@ -126,7 +130,11 @@ ApplicationWindow {
                             width: fileList.width
                             text: modelData.name
                             ToolTip.visible: hovered
-                            ToolTip.text: modelData.path
+                            ToolTip.text: `${modelData.path}\n더블클릭하면 파일을 엽니다`
+                            onDoubleClicked: {
+                                if (!Qt.openUrlExternally(modelData.url))
+                                    window.vm.reportOpenFailure(modelData.name)
+                            }
                             ToolTip.delay: 600
 
                             Row {
@@ -184,31 +192,22 @@ ApplicationWindow {
                     enabled: !window.vm.busy
                 }
 
-                Label { text: "저장 위치"; opacity: 0.7; Layout.preferredWidth: window.labelWidth }
-                RowLayout {
+                OutputOptions {
+                    Layout.columnSpan: 2
                     Layout.fillWidth: true
-                    Label {
-                        text: window.vm.outputRoot || "원본과 같은 폴더"
-                        elide: Text.ElideMiddle
-                        Layout.fillWidth: true
-                    }
-                    Button {
-                        text: "기본값"
-                        flat: true
-                        visible: window.vm.outputRoot !== ""
-                        enabled: !window.vm.busy
-                        onClicked: window.vm.resetOutputRoot()
-                    }
-                    Button {
-                        text: "폴더 지정…"
-                        enabled: !window.vm.busy
-                        onClicked: folderDialog.open()
-                    }
+                    output: window.vm.output
+                    preview: window.vm.preview
+                    canOpenFolder: window.vm.canOpenFolder
+                    labelWidth: window.labelWidth
+                    enabled: !window.vm.busy
+                    onOpenFolderRequested: window.openFolders(window.vm.prepareOutputFolders())
+                    onChooseFolderRequested: folderDialog.open()
                 }
 
-                Item { width: 1; height: 1 }
                 CheckBox {
                     id: openAfter
+                    Layout.columnSpan: 2
+                    Layout.leftMargin: window.labelWidth + 16 // 위 설정의 값 열에 맞춘다
                     text: "변환이 끝나면 결과 폴더 열기"
                     checked: true
                     enabled: !window.vm.busy
@@ -243,7 +242,7 @@ ApplicationWindow {
             Button {
                 text: "변환 시작"
                 highlighted: true
-                enabled: !window.vm.busy && window.vm.files.length > 0 && window.vm.options.valid
+                enabled: !window.vm.busy && window.vm.files.length > 0 && window.vm.options.valid && window.vm.output.problem === ""
                 onClicked: window.vm.start()
             }
         }

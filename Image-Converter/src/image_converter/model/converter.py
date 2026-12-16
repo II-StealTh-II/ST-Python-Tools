@@ -10,6 +10,7 @@ from image_converter.model.formats import OutputFormat
 from image_converter.model.ico_writer import DEFAULT_SIZES, save_ico
 from image_converter.model.image_reader import is_animated, normalize, open_image
 from image_converter.model.image_writer import save_image
+from image_converter.model.output import OutputSettings
 
 DPI_CHOICES = (100, 150, 200, 300, 400)
 DEFAULT_DPI = 200
@@ -23,7 +24,7 @@ class Cancelled(Exception):
 @dataclass(frozen=True)
 class Options:
     format: OutputFormat
-    output_root: Path | None = None  # None이면 원본과 같은 폴더
+    output: OutputSettings = OutputSettings()
     dpi: int = DEFAULT_DPI
     quality: int = DEFAULT_QUALITY
     ico_sizes: tuple[int, ...] = DEFAULT_SIZES
@@ -48,6 +49,16 @@ def step_count(path: Path, fmt: OutputFormat) -> int:
     return pdf_document.page_count(path) if is_pdf(path) and fmt is not formats.PDF else 1
 
 
+def result_name(source: Path, options: Options, number: str, merge: bool = False) -> str:
+    """만들어질 파일(PDF를 이미지로 바꿀 때는 폴더)의 이름."""
+    base = options.output.base_name(source, options.format.name, number)
+    if merge:
+        return f"{base}_합본{formats.PDF_SUFFIX}"
+    if is_pdf(source) and options.format is not formats.PDF:
+        return f"{base}_{options.format.name.lower()}"
+    return f"{base}{options.format.suffix}"
+
+
 def _available(path: Path) -> Path:
     """원본이나 기존 파일을 덮어쓰지 않도록, 이름이 겹치면 ' (2)'처럼 번호를 붙인다."""
     candidate, number = path, 2
@@ -58,20 +69,21 @@ def _available(path: Path) -> Path:
 
 
 def _output_folder(source: Path, options: Options) -> Path:
-    folder = options.output_root or source.parent
+    folder = options.output.folder_for(source)
     folder.mkdir(parents=True, exist_ok=True)
     return folder
 
 
-def _convert_pdf(source: Path, options: Options, on_step: Callable[[], None]) -> Result:
+def _convert_pdf(source: Path, options: Options, number: str, on_step: Callable[[], None]) -> Result:
     fmt = options.format
     with pdf_document.open_pdf(source) as doc:
-        folder = _available(_output_folder(source, options) / f"{source.stem}_{fmt.name.lower()}")
+        folder = _available(_output_folder(source, options) / result_name(source, options, number))
         folder.mkdir()
+        base = options.output.base_name(source, fmt.name, number)
         digits = len(str(doc.page_count))
         for page in doc:
             image = pdf_document.render_page(page, options.dpi)
-            target = folder / f"{source.stem}_{page.number + 1:0{digits}d}{fmt.suffix}"
+            target = folder / f"{base}_{page.number + 1:0{digits}d}{fmt.suffix}"
             if fmt is formats.ICO:
                 save_ico(image, target, options.ico_sizes)
             else:
@@ -80,9 +92,9 @@ def _convert_pdf(source: Path, options: Options, on_step: Callable[[], None]) ->
         return Result(folder, f"{doc.page_count}페이지")
 
 
-def _convert_image(source: Path, options: Options) -> Result:
+def _convert_image(source: Path, options: Options, number: str) -> Result:
     fmt = options.format
-    target = _available(_output_folder(source, options) / f"{source.stem}{fmt.suffix}")
+    target = _available(_output_folder(source, options) / result_name(source, options, number))
     if fmt is formats.PDF:
         with pdf_document.PdfBuilder() as builder:
             builder.add_image(source)
@@ -98,14 +110,17 @@ def _convert_image(source: Path, options: Options) -> Result:
     return Result(target, "첫 프레임만 저장" if animated else "")
 
 
-def convert(source: Path, options: Options, on_step: Callable[[], None]) -> Result:
-    """on_step은 진행 단위 하나가 끝날 때마다 호출되며, Cancelled를 던지면 멈춘다."""
+def convert(source: Path, options: Options, on_step: Callable[[], None], number: str = "1") -> Result:
+    """number는 이름 규칙의 {번호}에 들어갈 값이다.
+
+    on_step은 진행 단위 하나가 끝날 때마다 호출되며, Cancelled를 던지면 멈춘다.
+    """
     if is_pdf(source):
         if options.format is formats.PDF:  # 다시 만들면 책갈피 등을 잃으므로 그대로 복사한다
-            target = _available(_output_folder(source, options) / source.name)
+            target = _available(_output_folder(source, options) / result_name(source, options, number))
             return Result(shutil.copy2(source, target), "그대로 복사")
-        return _convert_pdf(source, options, on_step)
-    return _convert_image(source, options)
+        return _convert_pdf(source, options, number, on_step)
+    return _convert_image(source, options, number)
 
 
 def merge_to_pdf(sources: list[Path], options: Options, on_step: Callable[[], None]) -> Result:
@@ -120,6 +135,6 @@ def merge_to_pdf(sources: list[Path], options: Options, on_step: Callable[[], No
             except Exception as e:
                 raise ValueError(f"{source.name}: {e}") from e
             on_step()
-        target = _available(_output_folder(sources[0], options) / f"{sources[0].stem}_합본.pdf")
+        target = _available(_output_folder(sources[0], options) / result_name(sources[0], options, "1", merge=True))
         builder.save(target)
     return Result(target, f"파일 {len(sources)}개")

@@ -6,6 +6,7 @@ from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from image_converter.model import formats, ico_writer
 from image_converter.model.converter import DEFAULT_DPI, DEFAULT_QUALITY, DPI_CHOICES, Options, is_pdf
+from image_converter.model.output import OutputSettings
 
 
 class OptionsViewModel(QObject):
@@ -20,8 +21,8 @@ class OptionsViewModel(QObject):
         self._merge = False
         self._sources: tuple[Path, ...] = ()
 
-    def to_options(self, output_root: Path | None) -> Options:
-        return Options(self._format, output_root, self._dpi, self._quality, tuple(sorted(self._sizes)))
+    def to_options(self, output: OutputSettings) -> Options:
+        return Options(self._format, output, self._dpi, self._quality, tuple(sorted(self._sizes)))
 
     def set_sources(self, sources: list[Path]) -> None:
         """파일 목록이 바뀌면 고를 수 있는 포맷을 다시 정한다."""

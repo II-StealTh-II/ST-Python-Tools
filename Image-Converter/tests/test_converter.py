@@ -13,6 +13,7 @@ from PIL import Image, ImageCms
 
 from image_converter.model import converter, formats
 from image_converter.model.converter import Cancelled, Options
+from image_converter.model.output import Location, OutputSettings
 
 
 def no_step() -> None:
@@ -160,6 +161,32 @@ class ConverterTest(unittest.TestCase):
         with self.assertRaises(Cancelled):
             converter.merge_to_pdf([good], Options(formats.PDF), cancel)
         self.assertEqual(list(self.dir.glob("*.pdf")), [])
+
+    def test_output_locations(self) -> None:
+        source = self.image("a.png")
+        custom = self.dir / "new" / "deep"
+        for settings, folder in (
+            (OutputSettings(), self.dir),
+            (OutputSettings(Location.SUBFOLDER), self.dir / "converted"),
+            (OutputSettings(Location.CUSTOM, custom), custom),
+        ):
+            with self.subTest(settings.location.name):
+                self.assertEqual(self.convert(source, formats.JPG, output=settings).path, folder / "a.jpg")
+
+    def test_name_pattern(self) -> None:
+        options = Options(formats.JPG, OutputSettings(pattern="{번호}_{이름}-{포맷}"))
+        image = self.image("{포맷}.png")  # 원본 이름에 든 토큰은 그대로 둔다
+        self.assertEqual(converter.convert(image, options, no_step, "07").path.name, "07_{포맷}-jpg.jpg")
+        pages = converter.convert(self.pdf("d.pdf", 2), options, no_step, "08").path
+        self.assertEqual(pages.name, "08_d-jpg_jpg")
+        self.assertEqual(sorted(p.name for p in pages.iterdir()), ["08_d-jpg_1.jpg", "08_d-jpg_2.jpg"])
+
+    def test_output_problems(self) -> None:
+        self.assertEqual(OutputSettings().problem(), "")
+        for settings in (
+            OutputSettings(pattern=" "), OutputSettings(pattern="a/b"), OutputSettings(Location.CUSTOM),
+        ):
+            self.assertTrue(settings.problem())
 
     def test_locked_pdf(self) -> None:
         locked = self.pdf("l.pdf", 1, encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw="x", owner_pw="y")

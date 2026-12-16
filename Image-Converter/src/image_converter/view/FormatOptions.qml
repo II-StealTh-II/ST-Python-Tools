@@ -32,6 +32,14 @@ GridLayout {
             currentIndex: root.options.formatIndex
             onActivated: index => root.options.formatIndex = index
         }
+        Label { text: "PDF 해상도"; opacity: 0.7; visible: dpiBox.visible }
+        ComboBox {
+            id: dpiBox
+            visible: root.hasPdf && !root.options.isPdf
+            model: root.options.dpiChoices
+            currentIndex: root.options.dpiIndex
+            onActivated: index => root.options.dpiIndex = index
+        }
         CheckBox {
             visible: root.options.isPdf
             text: "PDF 하나로 합치기 (목록 순서대로)"
@@ -47,15 +55,6 @@ GridLayout {
         visible: !root.options.valid
         text: root.options.problem
         color: "#C42B1C"
-    }
-
-    Label { text: "PDF 해상도"; opacity: 0.7; visible: dpiBox.visible }
-    ComboBox {
-        id: dpiBox
-        visible: root.hasPdf && !root.options.isPdf
-        model: root.options.dpiChoices
-        currentIndex: root.options.dpiIndex
-        onActivated: index => root.options.dpiIndex = index
     }
 
     Label { text: "품질"; opacity: 0.7; visible: qualityRow.visible }
