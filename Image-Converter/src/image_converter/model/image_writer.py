@@ -1,4 +1,4 @@
-"""PNG·JPG·WebP·AVIF·GIF·APNG·BMP 저장."""
+"""PNG·JPG·WebP·AVIF·HEIC·GIF·APNG·BMP 저장."""
 
 from pathlib import Path
 

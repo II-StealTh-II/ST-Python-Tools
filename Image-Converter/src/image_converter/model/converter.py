@@ -103,9 +103,9 @@ def _convert_image(source: Path, options: Options) -> Result:
 
 def convert(source: Path, options: Options, on_step: Callable[[], None]) -> Result:
     """on_step은 진행 단위 하나가 끝날 때마다 호출되며, Cancelled를 던지면 멈춘다."""
+    if formats.is_same_format(source, options.format):
+        raise ValueError(f"같은 확장자끼리는 변환하지 않습니다 ({options.format.name})")
     if is_pdf(source):
-        if options.format is formats.PDF:
-            raise ValueError("이미 PDF입니다 (합치려면 'PDF 하나로 합치기'를 켜세요)")
         return _convert_pdf(source, options, on_step)
     return _convert_image(source, options)
 

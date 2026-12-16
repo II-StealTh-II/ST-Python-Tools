@@ -18,7 +18,16 @@ GridLayout {
     RowLayout {
         spacing: 12
         ComboBox {
+            id: formatBox
             model: root.options.formatNames
+            delegate: ItemDelegate {
+                required property string modelData
+                required property int index
+                width: ListView.view.width
+                text: modelData
+                highlighted: formatBox.highlightedIndex === index
+                enabled: !root.options.blockedFormats.includes(index) // 목록에 있는 파일과 같은 확장자
+            }
             currentIndex: root.options.formatIndex
             onActivated: index => root.options.formatIndex = index
         }
@@ -26,8 +35,17 @@ GridLayout {
             visible: root.options.isPdf
             text: "PDF 하나로 합치기 (목록 순서대로)"
             checked: root.options.mergeChecked
+            enabled: !root.options.mergeRequired
             onToggled: root.options.mergeChecked = checked
         }
+    }
+
+    Item { visible: problemLabel.visible; width: 1; height: 1 }
+    Label {
+        id: problemLabel
+        visible: !root.options.valid
+        text: root.options.problem
+        color: "#C42B1C"
     }
 
     Label { text: "PDF 해상도"; opacity: 0.7; visible: dpiBox.visible }
@@ -85,11 +103,6 @@ GridLayout {
             Button { text: "기본(16~256)"; flat: true; onClicked: root.options.selectSizePreset("default") }
             Button { text: "모두(16~512)"; flat: true; onClicked: root.options.selectSizePreset("all") }
             Button { text: "모두 해제"; flat: true; onClicked: root.options.selectSizePreset("none") }
-        }
-        Label {
-            visible: !root.options.valid
-            text: "크기를 하나 이상 고르세요"
-            color: "#C42B1C"
         }
     }
 }

@@ -8,7 +8,7 @@
 | 도구 | 설명 |
 |---|---|
 | [ADB Stay Awake](ADB-Stay-Awake/README.md) | ADB로 연결된 Android 기기의 "화면 켜짐 상태 유지"를 버튼 하나로 켜고 끕니다. |
-| [Image Converter](Image-Converter/README.md) | 이미지와 PDF를 PNG·JPG·WebP·AVIF·GIF·APNG·BMP·ICO·PDF로 변환하고, 여러 파일을 PDF 하나로 합칩니다. |
+| [Image Converter](Image-Converter/README.md) | 이미지와 PDF를 PNG·JPG·WebP·AVIF·HEIC·GIF·APNG·BMP·ICO·PDF로 변환하고, 여러 파일을 PDF 하나로 합칩니다. |
 
 사용법과 빌드 방법은 각 도구 폴더의 README를 참고하세요.
 

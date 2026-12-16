@@ -34,6 +34,7 @@ class MainViewModel(QObject):
         self._total = 0
         self._log: list[str] = []
         self._options = OptionsViewModel(self)
+        self.filesChanged.connect(lambda: self._options.set_sources(self._files))
 
     # --- QML 속성 ---
     def _get_files(self) -> list[dict]:

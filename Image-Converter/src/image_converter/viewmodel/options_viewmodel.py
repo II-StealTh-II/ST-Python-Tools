@@ -5,7 +5,7 @@ from pathlib import Path
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from image_converter.model import formats, ico_writer
-from image_converter.model.converter import DEFAULT_DPI, DEFAULT_QUALITY, DPI_CHOICES, Options
+from image_converter.model.converter import DEFAULT_DPI, DEFAULT_QUALITY, DPI_CHOICES, Options, is_pdf
 
 
 class OptionsViewModel(QObject):
@@ -18,9 +18,21 @@ class OptionsViewModel(QObject):
         self._quality = DEFAULT_QUALITY
         self._sizes: set[int] = set(ico_writer.DEFAULT_SIZES)
         self._merge = False
+        self._sources: tuple[Path, ...] = ()
 
     def to_options(self, output_root: Path | None) -> Options:
         return Options(self._format, output_root, self._dpi, self._quality, tuple(sorted(self._sizes)))
+
+    def set_sources(self, sources: list[Path]) -> None:
+        """파일 목록이 바뀌면 고를 수 있는 포맷을 다시 정한다."""
+        self._sources = tuple(sources)
+        self.changed.emit()
+
+    def _conflict(self, fmt: formats.OutputFormat) -> Path | None:
+        """fmt를 고를 수 없게 만드는 같은 확장자의 파일."""
+        if fmt is formats.PDF and len(self._sources) > 1:
+            return None  # PDF가 있어도 다른 파일과 합칠 수 있다
+        return next((path for path in self._sources if formats.is_same_format(path, fmt)), None)
 
     # --- QML 속성 ---
     def _get_format_names(self) -> list[str]:
@@ -51,14 +63,21 @@ class OptionsViewModel(QObject):
         self.changed.emit()
 
     def _get_merge_checked(self) -> bool:
-        return self._merge
+        return self._merge or self._get_merge_required()
 
     def _set_merge_checked(self, merge: bool) -> None:
         self._merge = merge
         self.changed.emit()
 
     def _get_merging(self) -> bool:
-        return self._merge and self._format is formats.PDF
+        return self._format is formats.PDF and self._get_merge_checked()
+
+    def _get_merge_required(self) -> bool:
+        """PDF를 PDF로 바꾸는 일은 합칠 때만 의미가 있다."""
+        return any(is_pdf(path) for path in self._sources)
+
+    def _get_blocked_formats(self) -> list[int]:
+        return [i for i, fmt in enumerate(formats.OUTPUT_FORMATS) if self._conflict(fmt)]
 
     def _get_is_pdf(self) -> bool:
         return self._format is formats.PDF
@@ -69,8 +88,17 @@ class OptionsViewModel(QObject):
     def _get_uses_quality(self) -> bool:
         return self._format.quality
 
+    def _get_problem(self) -> str:
+        """지금 설정으로 변환할 수 없는 이유. 문제가 없으면 빈 문자열."""
+        conflict = self._conflict(self._format)
+        if conflict:
+            return f"목록에 {conflict.suffix.lower()} 파일이 있어 {self._format.name}로 변환할 수 없습니다"
+        if self._format is formats.ICO and not self._sizes:
+            return "크기를 하나 이상 고르세요"
+        return ""
+
     def _get_valid(self) -> bool:
-        return self._format is not formats.ICO or bool(self._sizes)
+        return not self._get_problem()
 
     def _get_available_sizes(self) -> list[int]:
         return list(ico_writer.AVAILABLE_SIZES)
@@ -85,6 +113,9 @@ class OptionsViewModel(QObject):
     quality = Property(int, _get_quality, _set_quality, notify=changed)
     mergeChecked = Property(bool, _get_merge_checked, _set_merge_checked, notify=changed)
     merging = Property(bool, _get_merging, notify=changed)  # 합치기가 실제로 적용되는 상태
+    mergeRequired = Property(bool, _get_merge_required, notify=changed)
+    blockedFormats = Property("QVariantList", _get_blocked_formats, notify=changed)
+    problem = Property(str, _get_problem, notify=changed)
     isPdf = Property(bool, _get_is_pdf, notify=changed)
     isIco = Property(bool, _get_is_ico, notify=changed)
     usesQuality = Property(bool, _get_uses_quality, notify=changed)

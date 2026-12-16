@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pillow_heif
 import pymupdf
-from PIL import Image, ImageDraw, ImageSequence
+from PIL import Image, ImageCms, ImageDraw, ImageSequence
 
 from image_converter.model import converter, formats
 from image_converter.model.converter import Cancelled, Options
@@ -58,6 +58,8 @@ class ConverterTest(unittest.TestCase):
         pillow_heif.from_pillow(Image.new("RGB", (64, 40), (200, 30, 30))).save(heic)
         for source in [*sources, heic]:
             for fmt in formats.OUTPUT_FORMATS:
+                if formats.is_same_format(source, fmt):
+                    continue
                 with self.subTest(source=source.suffix, output=fmt.name):
                     result = self.convert(source, fmt)
                     self.assertEqual(result.path.suffix, fmt.suffix)
@@ -73,16 +75,29 @@ class ConverterTest(unittest.TestCase):
                         self.assertAlmostEqual(actual, expected, delta=12)
 
     def test_never_overwrites(self) -> None:
-        source = self.image("a.png")
-        before = source.read_bytes()
-        names = [self.convert(source, formats.PNG).path.name for _ in range(2)]
-        self.assertEqual(names, ["a (2).png", "a (3).png"])
-        self.assertEqual(source.read_bytes(), before)
+        source, existing = self.image("a.png"), self.image("a.jpg")
+        before = existing.read_bytes()
+        names = [self.convert(source, formats.JPG).path.name for _ in range(2)]
+        self.assertEqual(names, ["a (2).jpg", "a (3).jpg"])
+        self.assertEqual(existing.read_bytes(), before)
+
+    def test_same_format_is_rejected(self) -> None:
+        for name, fmt in (("a.png", formats.PNG), ("b.png", formats.APNG), ("c.jpeg", formats.JPG)):
+            with self.subTest(name), self.assertRaisesRegex(ValueError, "같은 확장자"):
+                self.convert(self.image(name), fmt)
+
+    def test_heic_keeps_transparency_and_odd_size(self) -> None:
+        source = self.image("t.png", color=(0, 0, 255, 0), size=(33, 21))
+        with Image.open(self.convert(source, formats.HEIC).path) as opened:
+            self.assertEqual((opened.format, opened.size), ("HEIF", (33, 21)))
+            self.assertLess(opened.convert("RGBA").getpixel((5, 5))[3], 10)
 
     def test_animation_is_kept(self) -> None:
         for name in ("m.gif", "m.png", "m.webp", "m.avif"):
             source = self.animation(name, **({"disposal": 2} if name == "m.gif" else {}))
             for fmt in (formats.GIF, formats.APNG, formats.WEBP, formats.AVIF):
+                if formats.is_same_format(source, fmt):
+                    continue
                 with self.subTest(source=name, output=fmt.name):
                     with Image.open(self.convert(source, fmt).path) as opened:
                         durations, last = [], None
@@ -100,9 +115,11 @@ class ConverterTest(unittest.TestCase):
         for source, plays in ((once, 1), (three, 3), (forever, 0)):
             with Image.open(self.convert(source, formats.APNG).path) as opened:
                 self.assertEqual(opened.info["loop"], plays)
-        with Image.open(self.convert(three, formats.GIF).path) as opened:
+        three_webp = self.convert(three, formats.WEBP).path
+        with Image.open(self.convert(three_webp, formats.GIF).path) as opened:
             self.assertEqual(opened.info["loop"], 2)
-        with Image.open(self.convert(once, formats.GIF).path) as opened:
+        once_webp = self.convert(once, formats.WEBP).path
+        with Image.open(self.convert(once_webp, formats.GIF).path) as opened:
             self.assertNotIn("loop", opened.info)
 
     def test_animation_to_still(self) -> None:
@@ -125,10 +142,24 @@ class ConverterTest(unittest.TestCase):
         with pymupdf.open(self.convert(source, formats.PDF).path) as doc:
             self.assertLess(doc[0].rect.width, doc[0].rect.height)
 
+    def test_metadata_is_removed(self) -> None:
+        exif = Image.Exif()
+        exif[0x010F] = "SecretCamera"
+        profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        source = self.image("m.jpg", exif=exif, icc_profile=profile)
+        for fmt in formats.OUTPUT_FORMATS:
+            if formats.is_same_format(source, fmt) or fmt is formats.PDF:
+                continue
+            with self.subTest(fmt.name):
+                path = self.convert(source, fmt).path
+                self.assertNotIn(b"SecretCamera", path.read_bytes())
+                with Image.open(path) as opened:
+                    self.assertFalse(opened.info.get("icc_profile"))
+
     def test_16bit_gray(self) -> None:
         source = self.dir / "g.png"
         Image.new("I;16", (8, 8), 32768).save(source)
-        with Image.open(self.convert(source, formats.PNG).path) as opened:
+        with Image.open(self.convert(source, formats.BMP).path) as opened:
             self.assertEqual(opened.convert("L").getpixel((0, 0)), 128)
 
     def test_ico_sizes(self) -> None:
@@ -169,7 +200,7 @@ class ConverterTest(unittest.TestCase):
         locked = self.pdf("l.pdf", 1, encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw="x", owner_pw="y")
         with self.assertRaisesRegex(ValueError, "암호"):
             converter.step_count(locked, formats.PNG)
-        with self.assertRaisesRegex(ValueError, "이미 PDF"):
+        with self.assertRaisesRegex(ValueError, "같은 확장자"):
             self.convert(self.pdf("d.pdf", 1), formats.PDF)
 
 

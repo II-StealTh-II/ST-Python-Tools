@@ -13,7 +13,7 @@
 | JPG | O | O | 투명한 부분은 흰색 |
 | WebP | O | O | 움직이는 이미지 지원 |
 | AVIF | O | O | 움직이는 이미지 지원 |
-| HEIC | O | X | 아이폰 사진 |
+| HEIC | O | O | 아이폰 사진 |
 | GIF | O | O | 움직이는 이미지 지원, 256색, 반투명 없음 |
 | APNG | O | O | 움직이는 PNG. 확장자는 `.png` |
 | BMP | O | O | 투명한 부분은 흰색 |
@@ -27,6 +27,12 @@
 4. `변환이 끝나면 결과 폴더 열기`가 켜져 있으면 결과 폴더를 최대 5개까지 엽니다.
 
 파일을 `Image Converter.exe`(또는 바로가기)에 끌어다 놓으면 목록에 담긴 채로 창이 열립니다.
+
+### 고를 수 없는 포맷
+목록에 있는 파일과 **같은 확장자의 포맷은 고를 수 없습니다** (예: JPG가 있으면 JPG). 여러 포맷이 섞여 있으면 그 포맷이 모두 제외됩니다.
+
+- APNG는 확장자가 `.png`라서 PNG와 같은 포맷으로 봅니다.
+- PDF가 있어도 파일이 두 개 이상이면 `PDF`를 고를 수 있습니다. 이때는 항상 PDF 하나로 합칩니다.
 
 ### PDF 하나로 합치기
 변환 포맷을 `PDF`로 고르고 `PDF 하나로 합치기`를 켜면, 목록의 이미지와 PDF를 **순서대로** 합칩니다.
@@ -42,7 +48,7 @@
 - 같은 이름이 이미 있으면 덮어쓰지 않고 `사진 (2).png`처럼 번호를 붙입니다.
 
 ### 알아 둘 점
-- 움직이는 이미지를 PNG·JPG·BMP·ICO·PDF로 바꾸면 첫 프레임만 저장됩니다.
+- 움직이는 이미지를 PNG·JPG·HEIC·BMP·ICO·PDF로 바꾸면 첫 프레임만 저장됩니다.
 - 이미지로 변환할 때 색은 sRGB로 맞추고, 촬영 정보(날짜·위치 등)는 저장하지 않습니다. JPG를 PDF에 담을 때는 원본 데이터를 그대로 넣을 수 있어 촬영 정보가 남을 수 있습니다.
 - 암호가 걸린 PDF는 변환할 수 없습니다.
 
@@ -79,7 +85,7 @@ python -m venv .venv
 
 ## 사용한 라이브러리
 - [Pillow](https://python-pillow.github.io/): 이미지 처리 (MIT-CMU)
-- [pillow-heif](https://github.com/bigcat88/pillow_heif): HEIC 읽기
+- [pillow-heif](https://github.com/bigcat88/pillow_heif): HEIC 읽기·쓰기
 - [PyMuPDF](https://github.com/pymupdf/PyMuPDF): PDF 처리 (AGPL-3.0)
 - [PySide6](https://doc.qt.io/qtforpython-6/): Qt6 GUI (LGPL-3.0)
 - [PyInstaller](https://github.com/pyinstaller/pyinstaller): exe 패키징

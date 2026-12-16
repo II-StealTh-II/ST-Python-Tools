@@ -33,6 +33,12 @@ def is_animated(image: Image.Image) -> bool:
     return image.format in ANIMATED_FORMATS and getattr(image, "n_frames", 1) > 1
 
 
+def _without_info(image: Image.Image) -> Image.Image:
+    """원본의 반복 횟수·색 프로필·촬영 정보를 비운다. 남아 있으면 Pillow가 저장할 때 다시 쓴다."""
+    image.info = {}
+    return image
+
+
 def normalize(image: Image.Image) -> Image.Image:
     """촬영 방향을 적용하고 색을 sRGB로 바꾼 RGB(투명이 있으면 RGBA) 이미지를 돌려준다."""
     icc = image.info.get("icc_profile")
@@ -52,7 +58,7 @@ def normalize(image: Image.Image) -> Image.Image:
         except (ImageCms.PyCMSError, OSError):
             # 프로필이 깨졌거나 이미지 모드와 맞지 않으면 무시하고 일반 변환을 쓴다
             pass
-    return result.convert("RGBA" if result.has_transparency_data else "RGB")
+    return _without_info(result.convert("RGBA" if result.has_transparency_data else "RGB"))
 
 
 def flatten(image: Image.Image) -> Image.Image:
@@ -80,6 +86,7 @@ def read_animation(image: Image.Image) -> Animation:
     for index, frame in enumerate(ImageSequence.Iterator(image)):
         if index < skip:
             continue
-        frames.append(frame.convert("RGBA"))
+        rgba = frame.convert("RGBA")  # WebP·AVIF의 duration은 프레임을 디코딩해야 채워진다
         durations.append(round(frame.info.get("duration") or DEFAULT_FRAME_MS))
+        frames.append(_without_info(rgba))
     return Animation(frames, durations, plays)
