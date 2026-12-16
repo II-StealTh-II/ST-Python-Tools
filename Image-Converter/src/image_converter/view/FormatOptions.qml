@@ -25,8 +25,9 @@ GridLayout {
                 required property int index
                 width: ListView.view.width
                 text: modelData
-                highlighted: formatBox.highlightedIndex === index
                 enabled: !root.options.blockedFormats.includes(index) // 목록의 파일이 모두 같은 확장자
+                // FluentWinUI3는 '비활성+강조' 상태의 여백이 없어 강조 막대와 글자가 겹치므로 함께 쓰지 않는다
+                highlighted: enabled && formatBox.highlightedIndex === index
             }
             currentIndex: root.options.formatIndex
             onActivated: index => root.options.formatIndex = index

@@ -19,7 +19,7 @@ class BlockedFormatsTest(unittest.TestCase):
         self.check([], [])
         self.check(["a.JPG"], [formats.JPG])
         self.check(["a.jpg", "b.jpeg"], [formats.JPG])
-        self.check(["a.png"], [formats.PNG, formats.APNG])
+        self.check(["a.png"], [formats.PNG])
         self.check(["a.png", "b.jpg"], [])
         self.check(["a.pdf"], [formats.PDF], merge_required=True)
         self.check(["a.pdf", "b.pdf"], [], merge_required=True)

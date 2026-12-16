@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pillow_heif
 import pymupdf
-from PIL import Image, ImageCms, ImageDraw, ImageSequence
+from PIL import Image, ImageCms
 
 from image_converter.model import converter, formats
 from image_converter.model.converter import Cancelled, Options
@@ -41,19 +41,8 @@ class ConverterTest(unittest.TestCase):
             doc.save(path, **kwargs)
         return path
 
-    def animation(self, name: str, **kwargs) -> Path:
-        path = self.dir / name
-        frames = []
-        for index, color in enumerate(("red", "lime", "blue")):
-            frame = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-            # 직사각형이면 WebP 프레임이 모두 불투명 조각이 되어 Pillow가 투명 없는 파일로 읽으므로 원을 쓴다
-            ImageDraw.Draw(frame).ellipse((index * 10, 10, index * 10 + 10, 20), fill=color)
-            frames.append(frame)
-        frames[0].save(path, save_all=True, append_images=frames[1:], duration=[100, 200, 300], **kwargs)
-        return path
-
     def test_every_input_to_every_output(self) -> None:
-        sources = [self.image(f"a{s}") for s in (".png", ".jpg", ".webp", ".avif", ".gif", ".bmp", ".ico")]
+        sources = [self.image(f"a{s}") for s in (".png", ".jpg", ".webp", ".avif", ".ico")]
         heic = self.dir / "a.heic"
         pillow_heif.from_pillow(Image.new("RGB", (64, 40), (200, 30, 30))).save(heic)
         for source in [*sources, heic]:
@@ -94,41 +83,15 @@ class ConverterTest(unittest.TestCase):
             self.assertEqual((opened.format, opened.size), ("HEIF", (33, 21)))
             self.assertLess(opened.convert("RGBA").getpixel((5, 5))[3], 10)
 
-    def test_animation_is_kept(self) -> None:
-        for name in ("m.gif", "m.png", "m.webp", "m.avif"):
-            source = self.animation(name, **({"disposal": 2} if name == "m.gif" else {}))
-            for fmt in (formats.GIF, formats.APNG, formats.WEBP, formats.AVIF):
-                if formats.is_same_format(source, fmt):
-                    continue
-                with self.subTest(source=name, output=fmt.name):
-                    with Image.open(self.convert(source, fmt).path) as opened:
-                        durations, last = [], None
-                        for frame in ImageSequence.Iterator(opened):
-                            last = frame.convert("RGBA")
-                            durations.append(round(frame.info["duration"]))
-                        self.assertEqual(durations, [100, 200, 300])
-                        self.assertLess(last.getpixel((5, 16))[3], 30)  # 앞 프레임이 남지 않음
-                        self.assertGreater(last.getpixel((25, 16))[2], 200)
-
-    def test_loop_count(self) -> None:
-        once = self.animation("once.gif", disposal=2)
-        three = self.animation("three.gif", disposal=2, loop=2)  # GIF의 loop=2는 모두 3번 재생
-        forever = self.animation("forever.gif", disposal=2, loop=0)
-        for source, plays in ((once, 1), (three, 3), (forever, 0)):
-            with Image.open(self.convert(source, formats.APNG).path) as opened:
-                self.assertEqual(opened.info["loop"], plays)
-        three_webp = self.convert(three, formats.WEBP).path
-        with Image.open(self.convert(three_webp, formats.GIF).path) as opened:
-            self.assertEqual(opened.info["loop"], 2)
-        once_webp = self.convert(once, formats.WEBP).path
-        with Image.open(self.convert(once_webp, formats.GIF).path) as opened:
-            self.assertNotIn("loop", opened.info)
-
-    def test_animation_to_still(self) -> None:
-        result = self.convert(self.animation("m.gif", disposal=2), formats.PNG)
+    def test_animation_keeps_first_frame(self) -> None:
+        source = self.dir / "m.webp"
+        frames = [Image.new("RGB", (32, 32), color) for color in ("red", "blue")]
+        frames[0].save(source, save_all=True, append_images=frames[1:])
+        result = self.convert(source, formats.PNG)
         self.assertIn("첫 프레임", result.note)
         with Image.open(result.path) as opened:
             self.assertEqual(getattr(opened, "n_frames", 1), 1)
+            self.assertGreater(opened.convert("RGB").getpixel((5, 5))[0], 200)
 
     def test_transparency_becomes_white(self) -> None:
         source = self.image("t.png", color=(0, 0, 0, 0))
@@ -161,8 +124,8 @@ class ConverterTest(unittest.TestCase):
     def test_16bit_gray(self) -> None:
         source = self.dir / "g.png"
         Image.new("I;16", (8, 8), 32768).save(source)
-        with Image.open(self.convert(source, formats.BMP).path) as opened:
-            self.assertEqual(opened.convert("L").getpixel((0, 0)), 128)
+        with Image.open(self.convert(source, formats.WEBP).path) as opened:
+            self.assertAlmostEqual(opened.convert("L").getpixel((0, 0)), 128, delta=2)
 
     def test_ico_sizes(self) -> None:
         result = self.convert(self.image("i.png"), formats.ICO, ico_sizes=(16, 256, 512))

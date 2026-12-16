@@ -8,8 +8,8 @@ from pathlib import Path
 from image_converter.model import formats, pdf_document
 from image_converter.model.formats import OutputFormat
 from image_converter.model.ico_writer import DEFAULT_SIZES, save_ico
-from image_converter.model.image_reader import is_animated, normalize, open_image, read_animation
-from image_converter.model.image_writer import save_animation, save_still
+from image_converter.model.image_reader import is_animated, normalize, open_image
+from image_converter.model.image_writer import save_image
 
 DPI_CHOICES = (100, 150, 200, 300, 400)
 DEFAULT_DPI = 200
@@ -75,7 +75,7 @@ def _convert_pdf(source: Path, options: Options, on_step: Callable[[], None]) ->
             if fmt is formats.ICO:
                 save_ico(image, target, options.ico_sizes)
             else:
-                save_still(image, target, fmt, options.quality, options.dpi)
+                save_image(image, target, fmt, options.quality, options.dpi)
             on_step()
         return Result(folder, f"{doc.page_count}페이지")
 
@@ -90,15 +90,11 @@ def _convert_image(source: Path, options: Options) -> Result:
         return Result(target)
     with open_image(source) as opened:
         animated = is_animated(opened)
-        if animated and fmt.animated:
-            animation = read_animation(opened)
-            save_animation(animation, target, fmt, options.quality)
-            return Result(target, f"{len(animation.frames)}프레임")
         image = normalize(opened)
     if fmt is formats.ICO:
         save_ico(image, target, options.ico_sizes)
     else:
-        save_still(image, target, fmt, options.quality, dpi=None)
+        save_image(image, target, fmt, options.quality, dpi=None)
     return Result(target, "첫 프레임만 저장" if animated else "")
 
 
