@@ -28,11 +28,11 @@ class OptionsViewModel(QObject):
         self._sources = tuple(sources)
         self.changed.emit()
 
-    def _conflict(self, fmt: formats.OutputFormat) -> Path | None:
-        """fmt를 고를 수 없게 만드는 같은 확장자의 파일."""
+    def _blocked(self, fmt: formats.OutputFormat) -> bool:
+        """목록의 파일이 모두 fmt와 같은 확장자면 고를 수 없다. 여러 확장자가 섞이면 제한하지 않는다."""
         if fmt is formats.PDF and len(self._sources) > 1:
-            return None  # PDF가 있어도 다른 파일과 합칠 수 있다
-        return next((path for path in self._sources if formats.is_same_format(path, fmt)), None)
+            return False  # PDF끼리도 하나로 합칠 수 있다
+        return bool(self._sources) and all(formats.is_same_format(path, fmt) for path in self._sources)
 
     # --- QML 속성 ---
     def _get_format_names(self) -> list[str]:
@@ -73,11 +73,11 @@ class OptionsViewModel(QObject):
         return self._format is formats.PDF and self._get_merge_checked()
 
     def _get_merge_required(self) -> bool:
-        """PDF를 PDF로 바꾸는 일은 합칠 때만 의미가 있다."""
-        return any(is_pdf(path) for path in self._sources)
+        """PDF만 있으면 PDF로 바꾸는 일은 합칠 때만 의미가 있다."""
+        return bool(self._sources) and all(is_pdf(path) for path in self._sources)
 
     def _get_blocked_formats(self) -> list[int]:
-        return [i for i, fmt in enumerate(formats.OUTPUT_FORMATS) if self._conflict(fmt)]
+        return [i for i, fmt in enumerate(formats.OUTPUT_FORMATS) if self._blocked(fmt)]
 
     def _get_is_pdf(self) -> bool:
         return self._format is formats.PDF
@@ -90,9 +90,8 @@ class OptionsViewModel(QObject):
 
     def _get_problem(self) -> str:
         """지금 설정으로 변환할 수 없는 이유. 문제가 없으면 빈 문자열."""
-        conflict = self._conflict(self._format)
-        if conflict:
-            return f"목록에 {conflict.suffix.lower()} 파일이 있어 {self._format.name}로 변환할 수 없습니다"
+        if self._blocked(self._format):
+            return f"목록에 {self._sources[0].suffix.lower()} 파일만 있어 {self._format.name}로 변환할 수 없습니다"
         if self._format is formats.ICO and not self._sizes:
             return "크기를 하나 이상 고르세요"
         return ""

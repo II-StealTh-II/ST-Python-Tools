@@ -81,10 +81,12 @@ class ConverterTest(unittest.TestCase):
         self.assertEqual(names, ["a (2).jpg", "a (3).jpg"])
         self.assertEqual(existing.read_bytes(), before)
 
-    def test_same_format_is_rejected(self) -> None:
-        for name, fmt in (("a.png", formats.PNG), ("b.png", formats.APNG), ("c.jpeg", formats.JPG)):
-            with self.subTest(name), self.assertRaisesRegex(ValueError, "같은 확장자"):
-                self.convert(self.image(name), fmt)
+    def test_same_format_is_saved_as_new_file(self) -> None:
+        for source, fmt in ((self.image("a.png"), formats.PNG), (self.pdf("d.pdf", 2), formats.PDF)):
+            with self.subTest(fmt.name):
+                before = source.read_bytes()
+                self.assertEqual(self.convert(source, fmt).path.name, f"{source.stem} (2){source.suffix}")
+                self.assertEqual(source.read_bytes(), before)
 
     def test_heic_keeps_transparency_and_odd_size(self) -> None:
         source = self.image("t.png", color=(0, 0, 255, 0), size=(33, 21))
@@ -196,12 +198,10 @@ class ConverterTest(unittest.TestCase):
             converter.merge_to_pdf([good], Options(formats.PDF), cancel)
         self.assertEqual(list(self.dir.glob("*.pdf")), [])
 
-    def test_rejected_pdfs(self) -> None:
+    def test_locked_pdf(self) -> None:
         locked = self.pdf("l.pdf", 1, encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw="x", owner_pw="y")
         with self.assertRaisesRegex(ValueError, "암호"):
             converter.step_count(locked, formats.PNG)
-        with self.assertRaisesRegex(ValueError, "같은 확장자"):
-            self.convert(self.pdf("d.pdf", 1), formats.PDF)
 
 
 if __name__ == "__main__":

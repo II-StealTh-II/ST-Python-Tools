@@ -14,7 +14,7 @@ INPUT_SUFFIXES = (*IMAGE_SUFFIXES, PDF_SUFFIX)
 class OutputFormat:
     name: str
     suffix: str
-    sources: tuple[str, ...]  # 같은 포맷으로 보는 입력 확장자. 이 파일들은 이 포맷으로 변환하지 않는다
+    sources: tuple[str, ...]  # 같은 포맷으로 보는 입력 확장자
     alpha: bool = True  # 투명을 저장할 수 있는가
     animated: bool = False  # 움직이는 이미지를 저장할 수 있는가
     quality: bool = False  # 품질 설정을 쓰는가

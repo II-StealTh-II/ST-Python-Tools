@@ -26,7 +26,7 @@ GridLayout {
                 width: ListView.view.width
                 text: modelData
                 highlighted: formatBox.highlightedIndex === index
-                enabled: !root.options.blockedFormats.includes(index) // 목록에 있는 파일과 같은 확장자
+                enabled: !root.options.blockedFormats.includes(index) // 목록의 파일이 모두 같은 확장자
             }
             currentIndex: root.options.formatIndex
             onActivated: index => root.options.formatIndex = index

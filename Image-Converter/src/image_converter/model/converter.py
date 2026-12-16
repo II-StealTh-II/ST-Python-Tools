@@ -1,5 +1,6 @@
 """파일 하나를 고른 포맷으로 변환하거나, 여러 파일을 PDF 하나로 합친다 (Qt와 무관)."""
 
+import shutil
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -103,9 +104,10 @@ def _convert_image(source: Path, options: Options) -> Result:
 
 def convert(source: Path, options: Options, on_step: Callable[[], None]) -> Result:
     """on_step은 진행 단위 하나가 끝날 때마다 호출되며, Cancelled를 던지면 멈춘다."""
-    if formats.is_same_format(source, options.format):
-        raise ValueError(f"같은 확장자끼리는 변환하지 않습니다 ({options.format.name})")
     if is_pdf(source):
+        if options.format is formats.PDF:  # 다시 만들면 책갈피 등을 잃으므로 그대로 복사한다
+            target = _available(_output_folder(source, options) / source.name)
+            return Result(shutil.copy2(source, target), "그대로 복사")
         return _convert_pdf(source, options, on_step)
     return _convert_image(source, options)
 
