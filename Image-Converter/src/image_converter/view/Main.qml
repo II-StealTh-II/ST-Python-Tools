@@ -27,6 +27,16 @@ ApplicationWindow {
         urls.slice(0, maxFoldersToOpen).forEach(u => Qt.openUrlExternally(u))
     }
 
+    function openOutputFolders() {
+        const folders = vm.findOutputFolders()
+        if (folders.existing.length > 0) {
+            openFolders(folders.existing)
+            return
+        }
+        missingFolderDialog.path = folders.missing[0]
+        missingFolderDialog.open()
+    }
+
     onClosing: vm.shutdown()
 
     Connections {
@@ -50,6 +60,25 @@ ApplicationWindow {
         id: folderDialog
         title: "저장할 폴더 선택"
         onAccepted: window.vm.setOutputRoot(selectedFolder)
+        onRejected: {
+            if (window.vm.output.customFolder === "")
+                window.vm.output.locationIndex = 0 // 폴더를 고르지 않았으면 하위 폴더로 되돌린다
+        }
+    }
+
+    Dialog {
+        id: missingFolderDialog
+        property string path
+        anchors.centerIn: parent
+        width: 440
+        modal: true
+        title: "아직 폴더가 없습니다"
+        standardButtons: Dialog.Ok
+        Label {
+            width: parent.width
+            wrapMode: Text.Wrap
+            text: `${missingFolderDialog.path}\n\n변환하면 자동으로 만들어집니다.`
+        }
     }
 
     ColumnLayout {
@@ -101,73 +130,11 @@ ApplicationWindow {
                     }
                 }
 
-                Rectangle {
+                FileList {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    radius: 6
-                    color: "transparent"
-                    border.width: dropArea.containsDrag ? 2 : 1
-                    border.color: dropArea.containsDrag ? palette.highlight : palette.mid
-
-                    DropArea {
-                        id: dropArea
-                        anchors.fill: parent
-                        enabled: !window.vm.busy
-                        onDropped: drop => window.vm.addUrls(drop.urls)
-                    }
-
-                    ListView {
-                        id: fileList
-                        anchors.fill: parent
-                        anchors.margins: 4
-                        clip: true
-                        model: window.vm.files
-                        ScrollBar.vertical: ScrollBar {}
-
-                        delegate: ItemDelegate {
-                            required property var modelData
-                            required property int index
-                            width: fileList.width
-                            text: modelData.name
-                            ToolTip.visible: hovered
-                            ToolTip.text: `${modelData.path}\n더블클릭하면 파일을 엽니다`
-                            onDoubleClicked: {
-                                if (!Qt.openUrlExternally(modelData.url))
-                                    window.vm.reportOpenFailure(modelData.name)
-                            }
-                            ToolTip.delay: 600
-
-                            Row {
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                ToolButton {
-                                    text: "▲"
-                                    visible: window.vm.options.merging
-                                    enabled: !window.vm.busy && index > 0
-                                    onClicked: window.vm.move(index, -1)
-                                }
-                                ToolButton {
-                                    text: "▼"
-                                    visible: window.vm.options.merging
-                                    enabled: !window.vm.busy && index < fileList.count - 1
-                                    onClicked: window.vm.move(index, 1)
-                                }
-                                ToolButton {
-                                    text: "✕"
-                                    enabled: !window.vm.busy
-                                    onClicked: window.vm.removeAt(index)
-                                }
-                            }
-                        }
-                    }
-
-                    Label {
-                        anchors.centerIn: parent
-                        visible: fileList.count === 0
-                        horizontalAlignment: Text.AlignHCenter
-                        text: "이미지나 PDF를 여기에 끌어다 놓으세요\n또는 [파일 추가…]를 누르세요"
-                        opacity: 0.6
-                    }
+                    vm: window.vm
+                    onOpenFoldersRequested: urls => window.openFolders(urls)
                 }
             }
         }
@@ -200,7 +167,7 @@ ApplicationWindow {
                     canOpenFolder: window.vm.canOpenFolder
                     labelWidth: window.labelWidth
                     enabled: !window.vm.busy
-                    onOpenFolderRequested: window.openFolders(window.vm.prepareOutputFolders())
+                    onOpenFolderRequested: window.openOutputFolders()
                     onChooseFolderRequested: folderDialog.open()
                 }
 

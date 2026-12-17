@@ -50,7 +50,15 @@ class MainViewModel(QObject):
 
     # --- QML 속성 ---
     def _get_files(self) -> list[dict]:
-        return [{"name": p.name, "path": str(p), "url": QUrl.fromLocalFile(str(p)).toString()} for p in self._files]
+        return [
+            {
+                "name": p.name,
+                "path": str(p),
+                "url": QUrl.fromLocalFile(str(p)).toString(),
+                "folderUrl": QUrl.fromLocalFile(str(p.parent)).toString(),
+            }
+            for p in self._files
+        ]
 
     def _get_output(self) -> QObject:
         return self._output
@@ -140,19 +148,15 @@ class MainViewModel(QObject):
     def setOutputRoot(self, url: QUrl) -> None:
         self._output.set_custom_folder(_to_path(url))
 
-    @Slot(result=list)
-    def prepareOutputFolders(self) -> list[str]:
-        """저장 폴더를 열 수 있도록, 없으면 만들고 URL 목록을 돌려준다."""
+    @Slot(result="QVariantMap")
+    def findOutputFolders(self) -> dict[str, list[str]]:
+        """저장 폴더 중 있는 것은 URL로, 아직 없는 것은 경로로 돌려준다."""
         sources = self._files or [Path()]  # 지정한 폴더는 파일이 없어도 열 수 있다
-        urls = []
-        for folder in dict.fromkeys(self.output_settings.folder_for(source) for source in sources):
-            try:
-                folder.mkdir(parents=True, exist_ok=True)
-            except OSError as e:
-                self.append_log(f"폴더를 만들지 못했습니다 · {folder}: {e.strerror}")
-            else:
-                urls.append(QUrl.fromLocalFile(str(folder)).toString())
-        return urls
+        folders = list(dict.fromkeys(self.output_settings.folder_for(source) for source in sources))
+        return {
+            "existing": [QUrl.fromLocalFile(str(folder)).toString() for folder in folders if folder.is_dir()],
+            "missing": [str(folder) for folder in folders if not folder.is_dir()],
+        }
 
     @Slot(str)
     def reportOpenFailure(self, name: str) -> None:

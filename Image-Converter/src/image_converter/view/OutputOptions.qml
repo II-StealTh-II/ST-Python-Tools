@@ -61,7 +61,7 @@ GridLayout {
             currentIndex: root.output.locationIndex
             onActivated: index => {
                 root.output.locationIndex = index
-                if (root.output.isCustom && root.output.customFolder === "")
+                if (root.output.isCustom) // 이미 지정했어도 다시 고르면 폴더를 바꿀 수 있다
                     root.chooseFolderRequested()
             }
         }
@@ -77,10 +77,6 @@ GridLayout {
             text: "폴더 열기"
             enabled: root.canOpenFolder
             onClicked: root.openFolderRequested()
-        }
-        Button {
-            text: "폴더 지정…"
-            onClicked: root.chooseFolderRequested()
         }
     }
 
