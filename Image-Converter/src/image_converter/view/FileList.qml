@@ -48,6 +48,16 @@ Rectangle {
             openFiles(selectedFiles())
     }
 
+    // 키보드 포커스는 ListView가 아니라 여기서 받는다. ListView가 받으면 첫 항목이 선택된 것처럼 그려진다
+    Keys.onReturnPressed: root.openSelected()
+    Keys.onEnterPressed: root.openSelected()
+    Keys.onPressed: event => {
+        if (event.matches(StandardKey.SelectAll)) {
+            root.selectedPaths = root.files.map(file => file.path)
+            event.accepted = true
+        }
+    }
+
     radius: 6
     color: "transparent"
     border.width: dropArea.containsDrag ? 2 : 1
@@ -82,6 +92,15 @@ Rectangle {
         onDropped: drop => root.vm.addUrls(drop.urls)
     }
 
+    // 빈 곳을 누르면 선택을 푼다 (목록보다 아래에 있어 항목이 없는 곳의 클릭만 받는다)
+    MouseArea {
+        anchors.fill: parent
+        onPressed: {
+            root.forceActiveFocus()
+            root.selectedPaths = []
+        }
+    }
+
     ListView {
         id: listView
         anchors.fill: parent
@@ -89,30 +108,16 @@ Rectangle {
         clip: true
         model: root.files
         keyNavigationEnabled: false
+        acceptedButtons: Qt.NoButton // 마우스로 끌어서 움직이지 않게 한다 (휠과 스크롤 막대는 동작)
+        boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar {}
-
-        Keys.onReturnPressed: root.openSelected()
-        Keys.onEnterPressed: root.openSelected()
-        Keys.onPressed: event => {
-            if (event.matches(StandardKey.SelectAll)) {
-                root.selectedPaths = root.files.map(file => file.path)
-                event.accepted = true
-            }
-        }
-
-        // 빈 곳을 누르면 선택을 푼다
-        MouseArea {
-            parent: listView
-            anchors.fill: parent
-            z: -1
-            onClicked: root.selectedPaths = []
-        }
 
         delegate: ItemDelegate {
             id: fileItem
             required property var modelData
             required property int index
             width: listView.width
+            focusPolicy: Qt.NoFocus
             text: modelData.name
             highlighted: root.selectedPaths.includes(modelData.path)
             ToolTip.visible: hovered && !fileMenu.visible
@@ -123,7 +128,7 @@ Rectangle {
                 anchors.fill: parent
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 onClicked: mouse => {
-                    listView.forceActiveFocus()
+                    root.forceActiveFocus()
                     if (mouse.button === Qt.LeftButton) {
                         root.select(fileItem.index, mouse.modifiers)
                         return
