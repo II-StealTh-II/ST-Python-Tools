@@ -4,7 +4,7 @@
 ### 추가
 - 이미지와 PDF를 여러 포맷으로 변환하는 Windows 프로그램 `Image Converter.exe` (기존 `PDF to PNG Converter`와 `PNG to ICO Converter`를 하나로 합침)
 - 지원 포맷(입력·출력 모두): PNG, JPG, WebP, AVIF, HEIC, ICO, PDF
-- 이미지와 PDF를 목록 순서대로 PDF 하나로 합치기, 순서 바꾸기(▲▼)
+- 이미지와 PDF를 목록 순서대로 PDF 하나로 합치기, 순서 바꾸기(▲▼) (PDF 양식에 입력된 값은 고정해서 유지)
 - 목록의 파일이 모두 같은 확장자면 그 포맷은 고를 수 없음 (PDF끼리는 합치기만 가능)
 - WebP, AVIF, HEIC, PDF의 `무손실` 선택
 - 고른 포맷에 필요한 설정만 표시 (PDF 해상도, 품질, 아이콘 크기)

@@ -75,6 +75,7 @@ Ctrl+클릭, Shift+클릭, Ctrl+A로 여러 파일을 선택하고 우클릭 메
 순서는 ▲▼로 바꿉니다. 끄면 이미지마다 PDF가 하나씩 만들어집니다.
 
 - 결과는 첫 번째 파일을 기준으로 정한 저장 위치에 `<결과 이름>_합본.pdf`로 저장됩니다.
+- 입력 양식이 있는 PDF는 입력된 값이 그대로 보이게 고정되며, 합친 PDF에서는 양식을 다시 고칠 수 없습니다.
 - 이미지는 비율 그대로 한 장이 한 페이지가 되며, 긴 변이 A4 길이(297mm)를 넘지 않게 줄여 배치합니다.
 - 읽지 못하는 파일이 하나라도 있으면 저장하지 않고 어떤 파일인지 알려 줍니다.
 
@@ -123,6 +124,6 @@ python -m venv .venv
 - [Pillow](https://python-pillow.github.io/): 이미지 처리 (MIT-CMU)
 - [pillow-heif](https://github.com/bigcat88/pillow_heif): HEIC 읽기·쓰기
 - [imagecodecs](https://github.com/cgohlke/imagecodecs): AVIF 무손실 저장 (BSD-3-Clause)
-- [PyMuPDF](https://github.com/pymupdf/PyMuPDF): PDF 처리 (AGPL-3.0)
+- [pypdfium2](https://github.com/pypdfium2-team/pypdfium2): PDF 처리 (Apache-2.0 또는 BSD-3-Clause, PDFium 포함)
 - [PySide6](https://doc.qt.io/qtforpython-6/): Qt6 GUI (LGPL-3.0)
 - [PyInstaller](https://github.com/pyinstaller/pyinstaller): exe 패키징

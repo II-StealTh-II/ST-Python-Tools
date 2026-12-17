@@ -11,7 +11,11 @@ UNUSED_QT = (
     "swresample", "swscale", "opengl32sw", "Designer", "Charts", "DataVisualization",
     "Graphs", "Location", "Positioning", "Sensors", "Scxml", "StateMachine", "RemoteObjects",
     "Bluetooth", "Nfc", "SerialPort", "Qt6Pdf", "QtPdf", "Lottie", "Help", "ShaderTools",
-    "Qt6Test", "QtTest", "Scene2D", "Scene3D",
+    "Qt6Test", "QtTest", "Scene2D", "Scene3D", "Qt63D", "Qt6Widgets", "StyleKit",
+    "Controls2Imagine", "Controls2Material", "Controls2Universal",
+    "Controls/Imagine", "Controls/Material", "Controls/Universal",
+    "Controls\\Imagine", "Controls\\Material", "Controls\\Universal",
+    "libcrypto-3", "libssl-3", "qopensslbackend",
 )
 
 
@@ -26,8 +30,7 @@ a = Analysis(
     # Cython 모듈 안에서 불러와 PyInstaller가 찾지 못하는 모듈
     hiddenimports=["imagecodecs._shared", "imagecodecs._shared_cython"],
     excludes=[
-        "tkinter", "onnxruntime", "networkx",
-        "pymupdf4llm", "pymupdf_layout", "yaml", "tabulate",
+        "tkinter", "ssl", "_ssl", "_hashlib", "numpy.random",
     ],
 )
 a.binaries = [b for b in a.binaries if used(b)]

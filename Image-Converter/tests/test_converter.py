@@ -3,19 +3,52 @@ r"""변환 로직 테스트.
 실행: $env:PYTHONPATH='src'; .\.venv\Scripts\python.exe -m unittest discover tests
 """
 
-import io
+import base64
 import os
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 import pillow_heif
-import pymupdf
+import pypdfium2 as pdfium
 from PIL import Image, ImageCms
 
 from image_converter.model import converter, formats
 from image_converter.model.converter import Cancelled, Options
 from image_converter.model.output import Location, OutputSettings
+
+
+# 암호가 걸린 빈 PDF (암호: x)
+LOCKED_PDF = base64.b64decode(
+    "JVBERi0xLjcKJcK1wrYKJSBXcml0dGVuIGJ5IE11UERGIDEuMjguNgoKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAw"
+    "IFIvSW5mbzw8L1Byb2R1Y2VyPDJDNUJFMDNEOUEzOUJENTE4ODI2QjUzRjAzRTQ3RDEwRjBCMzFBQkU3NUNBNEREODg0NTQ0NUYy"
+    "ODY3REZDNDc+Pj4+PgplbmRvYmoKCjIgMCBvYmoKPDwvVHlwZS9QYWdlcy9Db3VudCAxL0tpZHNbNCAwIFJdPj4KZW5kb2JqCgoz"
+    "IDAgb2JqCjw8Pj4KZW5kb2JqCgo0IDAgb2JqCjw8L1R5cGUvUGFnZS9NZWRpYUJveFswIDAgMTAgMTBdL1JvdGF0ZSAwL1Jlc291"
+    "cmNlcyAzIDAgUi9QYXJlbnQgMiAwIFI+PgplbmRvYmoKCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDA0MiAw"
+    "MDAwMCBuIAowMDAwMDAwMTcyIDAwMDAwIG4gCjAwMDAwMDAyMjQgMDAwMDAgbiAKMDAwMDAwMDI0NSAwMDAwMCBuIAoKdHJhaWxl"
+    "cgo8PC9TaXplIDUvUm9vdCAxIDAgUi9JRFs8QzM4REMyOEVDMkEyQzNCNDA1QzM5NUMzQjAwMkMzQTc+PDUzM0ExQzNFN0FGRDAy"
+    "OTE5Q0RBQkIyMzJCMzRCNjdCPl0vRW5jcnlwdDw8L0ZpbHRlci9TdGFuZGFyZC9SIDYvViA1L0xlbmd0aCAyNTYvUCAtNC9FbmNy"
+    "eXB0TWV0YWRhdGEgdHJ1ZS9TdG1GL1N0ZENGL1N0ckYvU3RkQ0YvQ0Y8PC9TdGRDRjw8L0F1dGhFdmVudC9Eb2NPcGVuL0NGTS9B"
+    "RVNWMy9MZW5ndGggMzI+Pj4+L088RkNERkY1NDM1OTdFN0YwRjFENzA3RDlEMTVFNDkyQzFCOTYxQjhFNkI1MkEwM0U4M0Q0QTQx"
+    "MDEyRjA3MEY4NDI5NkM1NUUyOEJBRUU2RTgzMDVCRkMyMkM1NkI1RDc0Pi9VPEY5MUIxMjRGNzNBQzdFNzU2NTMwMkM1NUY2M0JB"
+    "MzEyQ0VDMkY0MjYyRTM5NUY3MzYxREY4NDA0REM1MzJBRTk1NkU4NTA3MzJDRDgyQzk1NjMyMDFGNTI4QzRFOTAxQz4vT0U8REZE"
+    "QjU2QjZCQUJDRDQzODk1QzE2OUFBQzBDNERBMjc2NkU4MUNDOUUyMzhCQ0I0NTkxNjNFRTMxNUVFQTM4ND4vVUU8MUY3MThERTIw"
+    "NThEMkNEMkM2QUMwM0MxQjBCNDc3ODM4MTQzMTVERUYzRDczQzQzRkZFOUM0RUFDMkE4MjRERD4vUGVybXM8NURCRDhDRjRCRjU5"
+    "NTU5QjA4RDZDOTY3QUQ2RDU2OTA+Pj4+PgpzdGFydHhyZWYKMzM0CiUlRU9GCg=="
+)
+
+# 빨간색으로 채워진 양식 칸이 페이지 전체를 덮는 PDF
+FORM_PDF = b"""%PDF-1.7
+1 0 obj <</Type/Catalog/Pages 2 0 R/AcroForm<</Fields[4 0 R]>>>> endobj
+2 0 obj <</Type/Pages/Kids[3 0 R]/Count 1>> endobj
+3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 100 100]/Annots[4 0 R]>> endobj
+4 0 obj <</Type/Annot/Subtype/Widget/FT/Tx/T(a)/V(x)/F 4/Rect[0 0 100 100]/P 3 0 R/AP<</N 5 0 R>>>> endobj
+5 0 obj <</Type/XObject/Subtype/Form/BBox[0 0 100 100]/Length 27>> stream
+1 0 0 rg 0 0 100 100 re f  
+endstream endobj
+trailer <</Root 1 0 R>>
+%%EOF"""
 
 
 def no_step() -> None:
@@ -37,13 +70,26 @@ class ConverterTest(unittest.TestCase):
         Image.new("RGBA" if len(color) == 4 else "RGB", size, color).save(path, **kwargs)
         return path
 
-    def pdf(self, name: str, pages: int, **kwargs) -> Path:
+    def pdf(self, name: str, pages: int) -> Path:
+        """페이지마다 너비가 다른(200, 201, …) PDF를 만든다."""
         path = self.dir / name
-        with pymupdf.open() as doc:
+        with closing(pdfium.PdfDocument.new()) as doc:
             for number in range(pages):
-                doc.new_page(width=200, height=300).insert_text((20, 50), f"p{number + 1}")
-            doc.save(path, **kwargs)
+                doc.new_page(200 + number, 300).close()
+            doc.save(path)
         return path
+
+    def page_sizes(self, path: Path) -> list[tuple[float, float]]:
+        with closing(pdfium.PdfDocument(path)) as doc:
+            return [doc.get_page_size(index) for index in range(len(doc))]
+
+    def render(self, path: Path) -> Image.Image:
+        with closing(pdfium.PdfDocument(path)) as doc, closing(doc[0]) as page:
+            return page.render().to_pil().convert("RGB").copy()
+
+    def embedded_image(self, path: Path) -> Image.Image:
+        with closing(pdfium.PdfDocument(path)) as doc, closing(doc[0]) as page:
+            return next(page.get_objects()).get_bitmap().to_pil().convert("RGB").copy()
 
     def test_every_input_to_every_output(self) -> None:
         sources = [self.image(f"a{s}") for s in (".png", ".jpg", ".webp", ".avif", ".ico")]
@@ -57,9 +103,8 @@ class ConverterTest(unittest.TestCase):
                     result = self.convert(source, fmt)
                     self.assertEqual(result.path.suffix, fmt.suffix)
                     if fmt is formats.PDF:
-                        with pymupdf.open(result.path) as doc:
-                            pixmap = doc[0].get_pixmap()
-                            pixel = pixmap.pixel(pixmap.width // 2, pixmap.height // 2)
+                        rendered = self.render(result.path)
+                        pixel = rendered.getpixel((rendered.width // 2, rendered.height // 2))
                     else:
                         with Image.open(result.path) as opened:
                             converted = opened.convert("RGB")
@@ -117,10 +162,16 @@ class ConverterTest(unittest.TestCase):
         source = self.dir / "n.webp"
         noise.save(source, lossless=True)
         for lossless in (True, False):
-            with pymupdf.open(self.convert(source, formats.PDF, lossless=lossless).path) as doc:
-                embedded = doc.extract_image(doc[0].get_images()[0][0])
-            with Image.open(io.BytesIO(embedded["image"])) as opened:
-                self.assertEqual(opened.convert("RGB").tobytes() == noise.tobytes(), lossless)
+            embedded = self.embedded_image(self.convert(source, formats.PDF, lossless=lossless).path)
+            self.assertEqual(embedded.tobytes() == noise.tobytes(), lossless)
+
+    def test_pdf_keeps_transparency_and_original_jpg(self) -> None:
+        half_blue = self.convert(self.image("t.png", color=(0, 0, 255, 128)), formats.PDF).path
+        red, green, blue = self.render(half_blue).getpixel((20, 10))
+        self.assertAlmostEqual(red, 127, delta=2)
+        self.assertGreater(blue, 250)
+        jpg = self.image("j.jpg")
+        self.assertIn(jpg.read_bytes(), self.convert(jpg, formats.PDF).path.read_bytes())
 
     def test_exif_orientation(self) -> None:
         exif = Image.Exif()
@@ -128,8 +179,8 @@ class ConverterTest(unittest.TestCase):
         source = self.image("r.jpg", exif=exif)
         with Image.open(self.convert(source, formats.PNG).path) as opened:
             self.assertEqual(opened.size, (40, 64))
-        with pymupdf.open(self.convert(source, formats.PDF).path) as doc:
-            self.assertLess(doc[0].rect.width, doc[0].rect.height)
+        width, height = self.page_sizes(self.convert(source, formats.PDF).path)[0]
+        self.assertLess(width, height)
 
     def test_metadata_is_removed(self) -> None:
         exif = Image.Exif()
@@ -166,11 +217,7 @@ class ConverterTest(unittest.TestCase):
         sources = [self.image("z.png", size=(400, 100)), self.pdf("d.pdf", 2), self.image("a.jpg", size=(100, 400))]
         result = converter.merge_to_pdf(sources, Options(formats.PDF), no_step)
         self.assertEqual(result.path.name, "z_합본.pdf")
-        with pymupdf.open(result.path) as doc:
-            self.assertEqual(doc.page_count, 4)
-            self.assertGreater(doc[0].rect.width, doc[0].rect.height)
-            self.assertIn("p1", doc[1].get_text())
-            self.assertGreater(doc[3].rect.height, doc[3].rect.width)
+        self.assertEqual(self.page_sizes(result.path), [(300, 75), (200, 300), (201, 300), (75, 300)])
 
     def test_merge_failure_and_cancel_leave_nothing(self) -> None:
         good, bad = self.image("a.png"), self.dir / "bad.png"
@@ -212,10 +259,23 @@ class ConverterTest(unittest.TestCase):
         ):
             self.assertTrue(settings.problem())
 
+    def test_merge_keeps_form_values(self) -> None:
+        form = self.dir / "form.pdf"
+        form.write_bytes(FORM_PDF)
+        merged = converter.merge_to_pdf([form, self.image("a.png")], Options(formats.PDF), no_step).path
+        self.assertEqual(self.render(merged).getpixel((50, 50)), (255, 0, 0))
+
     def test_locked_pdf(self) -> None:
-        locked = self.pdf("l.pdf", 1, encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw="x", owner_pw="y")
+        locked = self.dir / "l.pdf"
+        locked.write_bytes(LOCKED_PDF)
         with self.assertRaisesRegex(ValueError, "암호"):
             converter.step_count(locked, formats.PNG)
+
+    def test_broken_pdf(self) -> None:
+        broken = self.dir / "b.pdf"
+        broken.write_bytes(b"not a pdf")
+        with self.assertRaisesRegex(ValueError, "읽을 수 없습니다"):
+            converter.step_count(broken, formats.PNG)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 
 import shutil
 from collections.abc import Callable
+from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -88,17 +89,16 @@ def _save(image: Image.Image, target: Path, options: Options, dpi: int | None) -
 
 def _convert_pdf(source: Path, options: Options, number: str, on_step: Callable[[], None]) -> Result:
     fmt = options.format
-    with pdf_document.open_pdf(source) as doc:
+    with closing(pdf_document.open_pdf(source)) as doc:
         folder = _available(_output_folder(source, options) / result_name(source, options, number))
         folder.mkdir()
         base = options.output.base_name(source, number)
-        digits = len(str(doc.page_count))
-        for page in doc:
-            image = pdf_document.render_page(page, options.dpi)
-            target = folder / f"{base}_{page.number + 1:0{digits}d}{fmt.suffix}"
+        digits = len(str(len(doc)))
+        for number, image in enumerate(pdf_document.render_pages(doc, options.dpi), start=1):
+            target = folder / f"{base}_{number:0{digits}d}{fmt.suffix}"
             _save(image, target, options, options.dpi)
             on_step()
-        return Result(folder, f"{doc.page_count}페이지")
+        return Result(folder, f"{len(doc)}페이지")
 
 
 def _convert_image(source: Path, options: Options, number: str) -> Result:
