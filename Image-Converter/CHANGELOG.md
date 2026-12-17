@@ -1,6 +1,6 @@
 # 변경 기록
 
-## [Unreleased]
+## [1.1.0] - 2026-12-17
 ### 추가
 - 이미지와 PDF를 여러 포맷으로 변환하는 Windows 프로그램 `Image Converter.exe` (기존 `PDF to PNG Converter`와 `PNG to ICO Converter`를 하나로 합침)
 - 지원 포맷(입력·출력 모두): PNG, JPG, WebP, AVIF, HEIC, ICO, PDF

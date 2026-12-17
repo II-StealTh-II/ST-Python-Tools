@@ -15,7 +15,7 @@
 ## 다운로드
 [Releases](https://github.com/II-StealTh-II/ST-Python-Tools/releases) 페이지에서 받을 수 있습니다.
 
-- 도구별 릴리스: 제목이 도구 이름으로 시작합니다 (예: `Image Converter v1.0.0`).
+- 도구별 릴리스: 제목이 도구 이름으로 시작합니다 (예: `Image Converter v1.1.0`).
 - 통합 릴리스: `ST-Python-Tools v1.0.0`처럼 여러 도구의 exe를 함께 담습니다.
 
 이전 도구인 PDF to PNG Converter와 PNG to ICO Converter는 Image Converter로 합쳐졌습니다. 이전 exe는 `ST-Python-Tools v1.0.0` 릴리스에 남아 있습니다.

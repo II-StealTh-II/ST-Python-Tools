@@ -42,6 +42,7 @@ Ctrl+클릭, Shift+클릭, Ctrl+A로 여러 파일을 선택하고 우클릭 메
 
 손실로 저장하면 색 정보가 절반 해상도로 줄어 얇은 색 선이나 작은 글자의 색이 옅어질 수 있습니다. 품질을 100으로 올려도 이 점은 같습니다.
 색 프로필이 들어 있는 이미지는 무손실이어도 먼저 sRGB로 바꿔 저장합니다.
+무손실 HEIC는 흔히 쓰지 않는 방식이라 열지 못하는 앱이 있을 수 있습니다. 다른 사람에게 보낼 때는 PNG나 무손실 WebP를 권장합니다.
 
 ### 파일 이름 규칙
 아래 항목과 원하는 글자를 섞어 정합니다. 첫 번째 파일의 결과 이름이 바로 아래에 미리 표시됩니다.
@@ -108,7 +109,7 @@ python -m venv .venv
 
 ## 릴리스 (GitHub Actions 자동 빌드)
 1. `CHANGELOG.md`의 `[Unreleased]`를 버전 번호로 바꾸고 `APP_VERSION`과 똑같이 맞춥니다. 다르면 릴리스 빌드가 멈춥니다.
-2. `image-converter/v1.0.0` 형식의 태그를 푸시합니다. 버전이 같은 여러 도구를 한 번에 올릴 때는 Actions 탭의 `Release`를 수동 실행합니다.
+2. `image-converter/v1.1.0` 형식의 태그를 푸시합니다. 버전이 같은 여러 도구를 한 번에 올릴 때는 Actions 탭의 `Release`를 수동 실행합니다.
 
 ## 폴더 구조
 | 경로 | 설명 |
@@ -124,6 +125,7 @@ python -m venv .venv
 - [Pillow](https://python-pillow.github.io/): 이미지 처리 (MIT-CMU)
 - [pillow-heif](https://github.com/bigcat88/pillow_heif): HEIC 읽기·쓰기
 - [imagecodecs](https://github.com/cgohlke/imagecodecs): AVIF 무손실 저장 (BSD-3-Clause)
+- [NumPy](https://numpy.org/): imagecodecs에 이미지 데이터 전달 (BSD-3-Clause)
 - [pypdfium2](https://github.com/pypdfium2-team/pypdfium2): PDF 처리 (Apache-2.0 또는 BSD-3-Clause, PDFium 포함)
 - [PySide6](https://doc.qt.io/qtforpython-6/): Qt6 GUI (LGPL-3.0)
 - [PyInstaller](https://github.com/pyinstaller/pyinstaller): exe 패키징

@@ -3,6 +3,6 @@
 from pathlib import Path
 
 APP_NAME = "Image Converter"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 APP_ICON = Path(__file__).parent / "assets" / "app.ico"
 MAIN_QML = Path(__file__).parent / "view" / "Main.qml"
