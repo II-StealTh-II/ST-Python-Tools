@@ -27,6 +27,7 @@ class ConverterTest(unittest.TestCase):
         self.dir = Path(temp.name)
 
     def convert(self, source: Path, fmt: formats.OutputFormat, **kwargs) -> converter.Result:
+        kwargs.setdefault("output", OutputSettings(Location.CUSTOM, custom_folder=self.dir))
         return converter.convert(source, Options(fmt, **kwargs), no_step)
 
     def image(self, name: str, color=(200, 30, 30), size=(64, 40), **kwargs) -> Path:
@@ -160,17 +161,17 @@ class ConverterTest(unittest.TestCase):
             converter.merge_to_pdf([good, bad], Options(formats.PDF), no_step)
         with self.assertRaises(Cancelled):
             converter.merge_to_pdf([good], Options(formats.PDF), cancel)
-        self.assertEqual(list(self.dir.glob("*.pdf")), [])
+        self.assertEqual(list(self.dir.rglob("*.pdf")), [])
 
     def test_output_locations(self) -> None:
         source = self.image("a.png")
         custom = self.dir / "new" / "deep"
         for settings, folder in (
-            (OutputSettings(), self.dir),
-            (OutputSettings(Location.SUBFOLDER), self.dir / "converted"),
-            (OutputSettings(Location.CUSTOM, custom), custom),
+            (OutputSettings(), self.dir / "converted"),
+            (OutputSettings(subfolder="변환 결과"), self.dir / "변환 결과"),
+            (OutputSettings(Location.CUSTOM, custom_folder=custom), custom),
         ):
-            with self.subTest(settings.location.name):
+            with self.subTest(folder):
                 self.assertEqual(self.convert(source, formats.JPG, output=settings).path, folder / "a.jpg")
 
     def test_name_pattern(self) -> None:
@@ -185,6 +186,7 @@ class ConverterTest(unittest.TestCase):
         self.assertEqual(OutputSettings().problem(), "")
         for settings in (
             OutputSettings(pattern=" "), OutputSettings(pattern="a/b"), OutputSettings(Location.CUSTOM),
+            OutputSettings(subfolder=""), OutputSettings(subfolder=".."), OutputSettings(subfolder="a\\b"),
         ):
             self.assertTrue(settings.problem())
 

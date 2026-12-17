@@ -59,11 +59,13 @@ class MainViewModel(QObject):
         source = self._files[0] if self._files else Path("사진.png")
         number = "1".zfill(len(str(len(self._files))))
         options = self._options.to_options(self.output_settings)
-        return result_name(source, options, "1" if self._options.merging else number, self._options.merging)
+        name = result_name(source, options, "1" if self._options.merging else number, self._options.merging)
+        is_subfolder = options.output.location is Location.SUBFOLDER
+        return f"{options.output.folder_for(source).name}\\{name}" if is_subfolder else name
 
     def _get_can_open_folder(self) -> bool:
         settings = self.output_settings
-        return bool(settings.custom_folder if settings.location is Location.CUSTOM else self._files)
+        return not settings.problem() and (settings.location is Location.CUSTOM or bool(self._files))
 
     def _get_busy(self) -> bool:
         return self._worker is not None

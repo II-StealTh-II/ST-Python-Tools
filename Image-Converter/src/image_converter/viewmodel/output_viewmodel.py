@@ -48,6 +48,12 @@ class OutputViewModel(QObject):
     def _get_custom_folder(self) -> str:
         return str(self._settings.custom_folder or "")
 
+    def _get_subfolder(self) -> str:
+        return self._settings.subfolder
+
+    def _set_subfolder(self, subfolder: str) -> None:
+        self._update(subfolder=subfolder)
+
     def _get_tokens(self) -> list[str]:
         return list(TOKENS)
 
@@ -64,6 +70,7 @@ class OutputViewModel(QObject):
     locationIndex = Property(int, _get_location_index, _set_location_index, notify=changed)
     isCustom = Property(bool, _get_is_custom, notify=changed)
     customFolder = Property(str, _get_custom_folder, notify=changed)
+    subfolder = Property(str, _get_subfolder, _set_subfolder, notify=changed)
     tokens = Property("QVariantList", _get_tokens, constant=True)
     pattern = Property(str, _get_pattern, _set_pattern, notify=changed)
     problem = Property(str, _get_problem, notify=changed)

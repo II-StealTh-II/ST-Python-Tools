@@ -56,7 +56,7 @@ GridLayout {
     Label { text: "저장 위치"; opacity: 0.7 }
     RowLayout {
         ComboBox {
-            Layout.preferredWidth: 190
+            Layout.preferredWidth: 128
             model: root.output.locations
             currentIndex: root.output.locationIndex
             onActivated: index => {
@@ -65,7 +65,14 @@ GridLayout {
                     root.chooseFolderRequested()
             }
         }
-        Item { Layout.fillWidth: true }
+        TextField {
+            visible: !root.output.isCustom
+            Layout.fillWidth: true
+            text: root.output.subfolder
+            placeholderText: "폴더 이름"
+            onTextEdited: root.output.subfolder = text
+        }
+        Item { visible: root.output.isCustom; Layout.fillWidth: true }
         Button {
             text: "폴더 열기"
             enabled: root.canOpenFolder

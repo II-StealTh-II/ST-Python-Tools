@@ -5,7 +5,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from image_converter.model.output import Location, OutputSettings
+from image_converter.model.output import DEFAULT_SUBFOLDER, Location, OutputSettings
 
 SETTINGS_FILE = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Image-Converter" / "settings.json"
 
@@ -24,7 +24,13 @@ def load(path: Path = SETTINGS_FILE) -> AppSettings:
         data = json.loads(path.read_text("utf-8"))
         folder = data["custom_folder"]
         position = data["window_position"]
-        output = OutputSettings(Location[data["location"]], Path(folder) if folder else None, str(data["pattern"]))
+        output = OutputSettings(
+            # 이전 버전의 '원본과 같은 폴더'처럼 없어진 값은 기본값인 하위 폴더로 바꾼다
+            location=Location.__members__.get(data["location"], Location.SUBFOLDER),
+            subfolder=str(data.get("subfolder", DEFAULT_SUBFOLDER)),
+            custom_folder=Path(folder) if folder else None,
+            pattern=str(data["pattern"]),
+        )
         return AppSettings(output, (int(position[0]), int(position[1])) if position else None)
     except (OSError, ValueError, KeyError, TypeError, IndexError) as e:
         raise ValueError(f"설정을 읽지 못해 기본값을 사용합니다 ({path})") from e
@@ -35,6 +41,7 @@ def save(settings: AppSettings, path: Path = SETTINGS_FILE) -> None:
     data = {
         "pattern": output.pattern,
         "location": output.location.name,
+        "subfolder": output.subfolder,
         "custom_folder": str(output.custom_folder) if output.custom_folder else None,
         "window_position": settings.window_position,
     }
