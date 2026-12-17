@@ -174,12 +174,12 @@ class ConverterTest(unittest.TestCase):
                 self.assertEqual(self.convert(source, formats.JPG, output=settings).path, folder / "a.jpg")
 
     def test_name_pattern(self) -> None:
-        options = Options(formats.JPG, OutputSettings(pattern="{번호}_{이름}-{포맷}"))
-        image = self.image("{포맷}.png")  # 원본 이름에 든 토큰은 그대로 둔다
-        self.assertEqual(converter.convert(image, options, no_step, "07").path.name, "07_{포맷}-jpg.jpg")
+        options = Options(formats.JPG, OutputSettings(pattern="{번호}_{이름}"))
+        image = self.image("{번호}.png")  # 원본 이름에 든 토큰은 그대로 둔다
+        self.assertEqual(converter.convert(image, options, no_step, "07").path.name, "07_{번호}.jpg")
         pages = converter.convert(self.pdf("d.pdf", 2), options, no_step, "08").path
-        self.assertEqual(pages.name, "08_d-jpg_jpg")
-        self.assertEqual(sorted(p.name for p in pages.iterdir()), ["08_d-jpg_1.jpg", "08_d-jpg_2.jpg"])
+        self.assertEqual(pages.name, "08_d_jpg")
+        self.assertEqual(sorted(p.name for p in pages.iterdir()), ["08_d_1.jpg", "08_d_2.jpg"])
 
     def test_output_problems(self) -> None:
         self.assertEqual(OutputSettings().problem(), "")

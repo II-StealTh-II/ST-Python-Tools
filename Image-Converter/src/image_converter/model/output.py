@@ -7,8 +7,8 @@ from enum import Enum
 from pathlib import Path
 
 SUBFOLDER_NAME = "converted"
-NAME, FORMAT, DATE, NUMBER = "{이름}", "{포맷}", "{날짜}", "{번호}"
-TOKENS = (NAME, FORMAT, DATE, NUMBER)
+NAME, DATE, NUMBER = "{이름}", "{날짜}", "{번호}"
+TOKENS = (NAME, DATE, NUMBER)
 DEFAULT_PATTERN = NAME
 _TOKEN_REGEX = re.compile("|".join(re.escape(token) for token in TOKENS))
 _FORBIDDEN = '\\/:*?"<>|'  # Windows 파일 이름에 쓸 수 없는 문자
@@ -41,11 +41,10 @@ class OutputSettings:
             return self.custom_folder
         return source.parent / SUBFOLDER_NAME if self.location is Location.SUBFOLDER else source.parent
 
-    def base_name(self, source: Path, format_name: str, number: str) -> str:
-        """규칙을 적용한 확장자 없는 이름. 원본 이름에 든 '{포맷}' 같은 글자는 다시 바꾸지 않는다."""
+    def base_name(self, source: Path, number: str) -> str:
+        """규칙을 적용한 확장자 없는 이름. 원본 이름에 든 '{번호}' 같은 글자는 다시 바꾸지 않는다."""
         values = {
             NAME: source.stem,
-            FORMAT: format_name.lower(),
             DATE: f"{date.today():%Y%m%d}",
             NUMBER: number,
         }

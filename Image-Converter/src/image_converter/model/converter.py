@@ -51,7 +51,7 @@ def step_count(path: Path, fmt: OutputFormat) -> int:
 
 def result_name(source: Path, options: Options, number: str, merge: bool = False) -> str:
     """만들어질 파일(PDF를 이미지로 바꿀 때는 폴더)의 이름."""
-    base = options.output.base_name(source, options.format.name, number)
+    base = options.output.base_name(source, number)
     if merge:
         return f"{base}_합본{formats.PDF_SUFFIX}"
     if is_pdf(source) and options.format is not formats.PDF:
@@ -79,7 +79,7 @@ def _convert_pdf(source: Path, options: Options, number: str, on_step: Callable[
     with pdf_document.open_pdf(source) as doc:
         folder = _available(_output_folder(source, options) / result_name(source, options, number))
         folder.mkdir()
-        base = options.output.base_name(source, fmt.name, number)
+        base = options.output.base_name(source, number)
         digits = len(str(doc.page_count))
         for page in doc:
             image = pdf_document.render_page(page, options.dpi)

@@ -21,12 +21,16 @@ class OutputViewModel(QObject):
     def settings(self) -> OutputSettings:
         return self._settings
 
+    @settings.setter
+    def settings(self, settings: OutputSettings) -> None:
+        self._settings = settings
+        self.changed.emit()
+
     def set_custom_folder(self, folder: Path) -> None:
         self._update(location=Location.CUSTOM, custom_folder=folder)
 
     def _update(self, **changes: object) -> None:
-        self._settings = replace(self._settings, **changes)
-        self.changed.emit()
+        self.settings = replace(self._settings, **changes)
 
     # --- QML 속성 ---
     def _get_locations(self) -> list[str]:

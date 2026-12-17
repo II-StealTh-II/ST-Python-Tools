@@ -6,7 +6,7 @@ from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 
 from image_converter.model.converter import is_pdf, result_name
 from image_converter.model.formats import INPUT_SUFFIXES
-from image_converter.model.output import Location
+from image_converter.model.output import Location, OutputSettings
 from image_converter.viewmodel.conversion_worker import ConversionWorker
 from image_converter.viewmodel.options_viewmodel import OptionsViewModel
 from image_converter.viewmodel.output_viewmodel import OutputViewModel
@@ -40,6 +40,14 @@ class MainViewModel(QObject):
             signal.connect(self.previewChanged)
         self.filesChanged.connect(lambda: self._options.set_sources(self._files))
 
+    @property
+    def output_settings(self) -> OutputSettings:
+        return self._output.settings
+
+    @output_settings.setter
+    def output_settings(self, settings: OutputSettings) -> None:
+        self._output.settings = settings
+
     # --- QML 속성 ---
     def _get_files(self) -> list[dict]:
         return [{"name": p.name, "path": str(p), "url": QUrl.fromLocalFile(str(p)).toString()} for p in self._files]
@@ -50,11 +58,11 @@ class MainViewModel(QObject):
     def _get_preview(self) -> str:
         source = self._files[0] if self._files else Path("사진.png")
         number = "1".zfill(len(str(len(self._files))))
-        options = self._options.to_options(self._output.settings)
+        options = self._options.to_options(self.output_settings)
         return result_name(source, options, "1" if self._options.merging else number, self._options.merging)
 
     def _get_can_open_folder(self) -> bool:
-        settings = self._output.settings
+        settings = self.output_settings
         return bool(settings.custom_folder if settings.location is Location.CUSTOM else self._files)
 
     def _get_busy(self) -> bool:
@@ -90,11 +98,15 @@ class MainViewModel(QObject):
     progressTotal = Property(int, _get_total, notify=progressChanged)
     log = Property(str, _get_log, notify=logChanged)
 
+    def append_log(self, line: str) -> None:
+        self._log.append(line)
+        self.logChanged.emit()
+
     # --- QML 동작 ---
     def add_files(self, paths: list[Path]) -> None:
         for path in paths:
             if path.suffix.lower() not in INPUT_SUFFIXES or not path.is_file():
-                self._append_log(f"건너뜀 · {path.name}: 지원하지 않는 파일입니다")
+                self.append_log(f"건너뜀 · {path.name}: 지원하지 않는 파일입니다")
             elif path not in self._files:
                 self._files.append(path)
         self.filesChanged.emit()
@@ -131,18 +143,18 @@ class MainViewModel(QObject):
         """저장 폴더를 열 수 있도록, 없으면 만들고 URL 목록을 돌려준다."""
         sources = self._files or [Path()]  # 지정한 폴더는 파일이 없어도 열 수 있다
         urls = []
-        for folder in dict.fromkeys(self._output.settings.folder_for(source) for source in sources):
+        for folder in dict.fromkeys(self.output_settings.folder_for(source) for source in sources):
             try:
                 folder.mkdir(parents=True, exist_ok=True)
             except OSError as e:
-                self._append_log(f"폴더를 만들지 못했습니다 · {folder}: {e.strerror}")
+                self.append_log(f"폴더를 만들지 못했습니다 · {folder}: {e.strerror}")
             else:
                 urls.append(QUrl.fromLocalFile(str(folder)).toString())
         return urls
 
     @Slot(str)
     def reportOpenFailure(self, name: str) -> None:
-        self._append_log(f"열지 못했습니다 · {name}: 파일이 없거나 연결된 앱이 없습니다")
+        self.append_log(f"열지 못했습니다 · {name}: 파일이 없거나 연결된 앱이 없습니다")
 
     @Slot()
     def start(self) -> None:
@@ -153,10 +165,10 @@ class MainViewModel(QObject):
         self.logChanged.emit()
         self._on_progress(0, 0)
         worker = ConversionWorker(
-            list(self._files), self._options.to_options(self._output.settings), self._options.merging
+            list(self._files), self._options.to_options(self.output_settings), self._options.merging
         )
         worker.progress.connect(self._on_progress)
-        worker.message.connect(self._append_log)
+        worker.message.connect(self.append_log)
         worker.folderReady.connect(self._out_dirs.append)
         worker.finished.connect(self._on_finished)
         self._worker = worker
@@ -176,10 +188,6 @@ class MainViewModel(QObject):
             self._worker.wait()
 
     # --- 내부 ---
-    def _append_log(self, line: str) -> None:
-        self._log.append(line)
-        self.logChanged.emit()
-
     def _on_progress(self, done: int, total: int) -> None:
         self._done, self._total = done, total
         self.progressChanged.emit()
