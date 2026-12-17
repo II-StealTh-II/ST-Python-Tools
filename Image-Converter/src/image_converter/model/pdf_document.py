@@ -9,7 +9,7 @@ import pypdfium2 as pdfium
 import pypdfium2.raw as pdfium_c
 from PIL import Image
 
-from image_converter.model.image_reader import normalize, open_image
+from image_converter.model.image_reader import is_srgb, normalize, open_image
 
 POINTS_PER_INCH = 72
 A4_LONG_SIDE = 842  # pt
@@ -48,6 +48,7 @@ def _embeddable(path: Path, lossless: bool) -> tuple[bytes | Image.Image, tuple[
             source_format == "JPEG"
             and opened.mode in ("RGB", "L")
             and opened.getexif().get(EXIF_ORIENTATION, 1) == 1
+            and is_srgb(opened)  # PDF에 담으면 JPG 안의 색 프로필은 무시된다
         ):
             return path.read_bytes(), opened.size
         image = normalize(opened)

@@ -182,6 +182,24 @@ class ConverterTest(unittest.TestCase):
         width, height = self.page_sizes(self.convert(source, formats.PDF).path)[0]
         self.assertLess(width, height)
 
+    def test_color_key_transparency_survives_profile(self) -> None:
+        profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        source = self.dir / "key.png"
+        Image.new("RGB", (8, 8), (10, 20, 30)).save(source, transparency=(10, 20, 30), icc_profile=profile)
+        with Image.open(self.convert(source, formats.WEBP, lossless=True).path) as opened:
+            self.assertEqual(opened.convert("RGBA").getpixel((4, 4))[3], 0)
+
+    def test_pdf_applies_jpg_color_profile(self) -> None:
+        srgb = bytearray(ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes())
+        swapped = bytes(srgb).replace(b"rXYZ", b"tmp_").replace(b"bXYZ", b"rXYZ").replace(b"tmp_", b"bXYZ")
+        for name, profile in (("same", bytes(srgb)), ("swapped", swapped)):  # swapped: 빨강과 파랑이 뒤바뀐 프로필
+            source = self.dir / f"{name}.jpg"
+            Image.new("RGB", (64, 64), (200, 60, 60)).save(source, quality=95, icc_profile=profile)
+            result = self.convert(source, formats.PDF).path
+            red, _, blue = self.render(result).getpixel((20, 20))
+            self.assertEqual(red > blue, name == "same")
+            self.assertEqual(source.read_bytes() in result.read_bytes(), name == "same")
+
     def test_metadata_is_removed(self) -> None:
         exif = Image.Exif()
         exif[0x010F] = "SecretCamera"
