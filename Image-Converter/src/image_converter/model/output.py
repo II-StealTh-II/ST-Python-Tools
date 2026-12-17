@@ -9,7 +9,7 @@ from pathlib import Path
 SUBFOLDER_NAME = "converted"
 NAME, DATE, NUMBER = "{이름}", "{날짜}", "{번호}"
 TOKENS = (NAME, DATE, NUMBER)
-DEFAULT_PATTERN = NAME
+DEFAULT_PATTERN = f"{NAME}_{NUMBER}"
 _TOKEN_REGEX = re.compile("|".join(re.escape(token) for token in TOKENS))
 _FORBIDDEN = '\\/:*?"<>|'  # Windows 파일 이름에 쓸 수 없는 문자
 
