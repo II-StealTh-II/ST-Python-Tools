@@ -65,17 +65,17 @@ class ConverterTest(unittest.TestCase):
                         self.assertAlmostEqual(actual, expected, delta=12)
 
     def test_never_overwrites(self) -> None:
-        source, existing = self.image("a.png"), self.image("a_1.jpg")
+        source, existing = self.image("a.png"), self.image("a.jpg")
         before = existing.read_bytes()
         names = [self.convert(source, formats.JPG).path.name for _ in range(2)]
-        self.assertEqual(names, ["a_1 (2).jpg", "a_1 (3).jpg"])
+        self.assertEqual(names, ["a (2).jpg", "a (3).jpg"])
         self.assertEqual(existing.read_bytes(), before)
 
     def test_same_format_is_saved_as_new_file(self) -> None:
         for source, fmt in ((self.image("a.png"), formats.PNG), (self.pdf("d.pdf", 2), formats.PDF)):
             with self.subTest(fmt.name):
                 before = source.read_bytes()
-                self.assertEqual(self.convert(source, fmt).path.name, f"{source.stem}_1{source.suffix}")
+                self.assertEqual(self.convert(source, fmt).path.name, f"{source.stem} (2){source.suffix}")
                 self.assertEqual(source.read_bytes(), before)
 
     def test_heic_keeps_transparency_and_odd_size(self) -> None:
@@ -137,12 +137,12 @@ class ConverterTest(unittest.TestCase):
         self.assertEqual(converter.step_count(source, formats.PNG), 10)
         result = self.convert(source, formats.PNG, dpi=100)
         files = sorted(p.name for p in result.path.iterdir())
-        self.assertEqual((result.path.name, len(files), files[0]), ("d_1_png", 10, "d_1_01.png"))
+        self.assertEqual((result.path.name, len(files), files[0]), ("d_png", 10, "d_01.png"))
 
     def test_merge_in_order(self) -> None:
         sources = [self.image("z.png", size=(400, 100)), self.pdf("d.pdf", 2), self.image("a.jpg", size=(100, 400))]
         result = converter.merge_to_pdf(sources, Options(formats.PDF), no_step)
-        self.assertEqual(result.path.name, "z_1_합본.pdf")
+        self.assertEqual(result.path.name, "z_합본.pdf")
         with pymupdf.open(result.path) as doc:
             self.assertEqual(doc.page_count, 4)
             self.assertGreater(doc[0].rect.width, doc[0].rect.height)
@@ -171,7 +171,7 @@ class ConverterTest(unittest.TestCase):
             (OutputSettings(Location.CUSTOM, custom), custom),
         ):
             with self.subTest(settings.location.name):
-                self.assertEqual(self.convert(source, formats.JPG, output=settings).path, folder / "a_1.jpg")
+                self.assertEqual(self.convert(source, formats.JPG, output=settings).path, folder / "a.jpg")
 
     def test_name_pattern(self) -> None:
         options = Options(formats.JPG, OutputSettings(pattern="{번호}_{이름}"))
