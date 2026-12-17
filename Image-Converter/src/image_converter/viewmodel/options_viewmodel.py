@@ -17,12 +17,13 @@ class OptionsViewModel(QObject):
         self._format = formats.PNG
         self._dpi = DEFAULT_DPI
         self._quality = DEFAULT_QUALITY
+        self._lossless = False
         self._sizes: set[int] = set(ico_writer.DEFAULT_SIZES)
         self._merge = False
         self._sources: tuple[Path, ...] = ()
 
     def to_options(self, output: OutputSettings) -> Options:
-        return Options(self._format, output, self._dpi, self._quality, tuple(sorted(self._sizes)))
+        return Options(self._format, output, self._dpi, self._quality, self._lossless, tuple(sorted(self._sizes)))
 
     def set_sources(self, sources: list[Path]) -> None:
         """파일 목록이 바뀌면 고를 수 있는 포맷을 다시 정한다."""
@@ -62,6 +63,16 @@ class OptionsViewModel(QObject):
     def _set_quality(self, quality: int) -> None:
         self._quality = quality
         self.changed.emit()
+
+    def _get_lossless(self) -> bool:
+        return self._lossless
+
+    def _set_lossless(self, lossless: bool) -> None:
+        self._lossless = lossless
+        self.changed.emit()
+
+    def _get_can_be_lossless(self) -> bool:
+        return self._format.lossless
 
     def _get_merge_checked(self) -> bool:
         return self._merge or self._get_merge_required()
@@ -111,6 +122,8 @@ class OptionsViewModel(QObject):
     dpiChoices = Property("QVariantList", _get_dpi_choices, constant=True)
     dpiIndex = Property(int, _get_dpi_index, _set_dpi_index, notify=changed)
     quality = Property(int, _get_quality, _set_quality, notify=changed)
+    lossless = Property(bool, _get_lossless, _set_lossless, notify=changed)
+    canBeLossless = Property(bool, _get_can_be_lossless, notify=changed)
     mergeChecked = Property(bool, _get_merge_checked, _set_merge_checked, notify=changed)
     merging = Property(bool, _get_merging, notify=changed)  # 합치기가 실제로 적용되는 상태
     mergeRequired = Property(bool, _get_merge_required, notify=changed)

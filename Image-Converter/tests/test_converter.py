@@ -3,6 +3,8 @@ r"""변환 로직 테스트.
 실행: $env:PYTHONPATH='src'; .\.venv\Scripts\python.exe -m unittest discover tests
 """
 
+import io
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -99,6 +101,26 @@ class ConverterTest(unittest.TestCase):
         source = self.image("t.png", color=(0, 0, 0, 0))
         with Image.open(self.convert(source, formats.JPG).path) as opened:
             self.assertEqual(opened.getpixel((5, 5)), (255, 255, 255))
+
+    def test_lossless_is_exact(self) -> None:
+        for mode, channels in (("RGB", 3), ("RGBA", 4)):
+            noise = Image.frombytes(mode, (61, 41), os.urandom(61 * 41 * channels))  # 홀수 크기의 가장 까다로운 그림
+            source = self.dir / f"{mode}.png"
+            noise.save(source)
+            for fmt in (formats.WEBP, formats.AVIF, formats.HEIC):
+                with self.subTest(mode=mode, output=fmt.name):
+                    with Image.open(self.convert(source, fmt, lossless=True).path) as opened:
+                        self.assertEqual(opened.convert(mode).tobytes(), noise.tobytes())
+
+    def test_lossless_pdf(self) -> None:
+        noise = Image.frombytes("RGB", (60, 40), os.urandom(60 * 40 * 3))
+        source = self.dir / "n.webp"
+        noise.save(source, lossless=True)
+        for lossless in (True, False):
+            with pymupdf.open(self.convert(source, formats.PDF, lossless=lossless).path) as doc:
+                embedded = doc.extract_image(doc[0].get_images()[0][0])
+            with Image.open(io.BytesIO(embedded["image"])) as opened:
+                self.assertEqual(opened.convert("RGB").tobytes() == noise.tobytes(), lossless)
 
     def test_exif_orientation(self) -> None:
         exif = Image.Exif()

@@ -23,8 +23,10 @@ a = Analysis(
     [f"src/{PKG}/__main__.py"],
     pathex=["src"],
     datas=[(f"src/{PKG}/assets", f"{PKG}/assets"), (f"src/{PKG}/view/*.qml", f"{PKG}/view")],
+    # Cython 모듈 안에서 불러와 PyInstaller가 찾지 못하는 모듈
+    hiddenimports=["imagecodecs._shared", "imagecodecs._shared_cython"],
     excludes=[
-        "tkinter", "onnxruntime", "numpy", "networkx",
+        "tkinter", "onnxruntime", "networkx",
         "pymupdf4llm", "pymupdf_layout", "yaml", "tabulate",
     ],
 )

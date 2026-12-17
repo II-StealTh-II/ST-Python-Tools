@@ -5,11 +5,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from PIL import Image
+
 from image_converter.model import formats, pdf_document
 from image_converter.model.formats import OutputFormat
 from image_converter.model.ico_writer import DEFAULT_SIZES, save_ico
 from image_converter.model.image_reader import is_animated, normalize, open_image
-from image_converter.model.image_writer import save_image
+from image_converter.model.image_writer import save_image, save_lossless
 from image_converter.model.output import OutputSettings
 
 DPI_CHOICES = (100, 150, 200, 300, 400)
@@ -27,6 +29,7 @@ class Options:
     output: OutputSettings = OutputSettings()
     dpi: int = DEFAULT_DPI
     quality: int = DEFAULT_QUALITY
+    lossless: bool = False  # 무손실을 지원하는 포맷에만 적용된다
     ico_sizes: tuple[int, ...] = DEFAULT_SIZES
 
 
@@ -74,6 +77,15 @@ def _output_folder(source: Path, options: Options) -> Path:
     return folder
 
 
+def _save(image: Image.Image, target: Path, options: Options, dpi: int | None) -> None:
+    if options.format is formats.ICO:
+        save_ico(image, target, options.ico_sizes)
+    elif options.lossless and options.format.lossless:
+        save_lossless(image, target, options.format)
+    else:
+        save_image(image, target, options.format, options.quality, dpi)
+
+
 def _convert_pdf(source: Path, options: Options, number: str, on_step: Callable[[], None]) -> Result:
     fmt = options.format
     with pdf_document.open_pdf(source) as doc:
@@ -84,10 +96,7 @@ def _convert_pdf(source: Path, options: Options, number: str, on_step: Callable[
         for page in doc:
             image = pdf_document.render_page(page, options.dpi)
             target = folder / f"{base}_{page.number + 1:0{digits}d}{fmt.suffix}"
-            if fmt is formats.ICO:
-                save_ico(image, target, options.ico_sizes)
-            else:
-                save_image(image, target, fmt, options.quality, options.dpi)
+            _save(image, target, options, options.dpi)
             on_step()
         return Result(folder, f"{doc.page_count}페이지")
 
@@ -96,17 +105,14 @@ def _convert_image(source: Path, options: Options, number: str) -> Result:
     fmt = options.format
     target = _available(_output_folder(source, options) / result_name(source, options, number))
     if fmt is formats.PDF:
-        with pdf_document.PdfBuilder() as builder:
+        with pdf_document.PdfBuilder(options.lossless) as builder:
             builder.add_image(source)
             builder.save(target)
         return Result(target)
     with open_image(source) as opened:
         animated = is_animated(opened)
         image = normalize(opened)
-    if fmt is formats.ICO:
-        save_ico(image, target, options.ico_sizes)
-    else:
-        save_image(image, target, fmt, options.quality, dpi=None)
+    _save(image, target, options, dpi=None)
     return Result(target, "첫 프레임만 저장" if animated else "")
 
 
@@ -125,7 +131,7 @@ def convert(source: Path, options: Options, on_step: Callable[[], None], number:
 
 def merge_to_pdf(sources: list[Path], options: Options, on_step: Callable[[], None]) -> Result:
     """목록 순서대로 PDF 하나에 담는다. 하나라도 읽지 못하면 아무것도 저장하지 않는다."""
-    with pdf_document.PdfBuilder() as builder:
+    with pdf_document.PdfBuilder(options.lossless) as builder:
         for source in sources:
             try:
                 if is_pdf(source):

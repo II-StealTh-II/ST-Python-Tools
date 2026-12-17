@@ -33,7 +33,7 @@ def render_page(page: pymupdf.Page, dpi: int) -> Image.Image:
     return Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
 
 
-def _embeddable(path: Path) -> tuple[bytes, tuple[int, int]]:
+def _embeddable(path: Path, lossless: bool) -> tuple[bytes, tuple[int, int]]:
     """PDF에 넣을 이미지 데이터와 크기. 그대로 쓸 수 있는 JPG는 다시 압축하지 않는다."""
     with open_image(path) as opened:
         source_format = opened.format
@@ -45,7 +45,7 @@ def _embeddable(path: Path) -> tuple[bytes, tuple[int, int]]:
             return path.read_bytes(), opened.size
         image = normalize(opened)
     buffer = io.BytesIO()
-    if source_format in LOSSY_FORMATS and image.mode == "RGB":
+    if not lossless and source_format in LOSSY_FORMATS and image.mode == "RGB":
         image.save(buffer, format="JPEG", quality=EMBED_JPEG_QUALITY)
     else:
         image.save(buffer, format="PNG")
@@ -55,7 +55,8 @@ def _embeddable(path: Path) -> tuple[bytes, tuple[int, int]]:
 class PdfBuilder:
     """이미지와 PDF를 차례로 담아 PDF 하나로 저장한다."""
 
-    def __init__(self) -> None:
+    def __init__(self, lossless: bool) -> None:
+        self._lossless = lossless
         self._doc = pymupdf.open()
 
     def __enter__(self) -> "PdfBuilder":
@@ -66,7 +67,7 @@ class PdfBuilder:
 
     def add_image(self, path: Path) -> None:
         """이미지 비율 그대로 한 페이지를 만든다. 긴 변은 A4를 넘지 않는다."""
-        data, (width, height) = _embeddable(path)
+        data, (width, height) = _embeddable(path, self._lossless)
         scale = min(72 / SCREEN_DPI, A4_LONG_SIDE / max(width, height))
         page = self._doc.new_page(width=width * scale, height=height * scale)
         page.insert_image(page.rect, stream=data)

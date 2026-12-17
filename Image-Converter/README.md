@@ -29,6 +29,20 @@
 Ctrl+클릭, Shift+클릭, Ctrl+A로 여러 파일을 선택하고 우클릭 메뉴나 Enter로 한꺼번에 열 수 있습니다. 10개가 넘으면 먼저 확인합니다.
 `목록에서 제거`나 Delete 키는 선택한 파일을 목록에서만 빼고, 원본 파일은 지우지 않습니다.
 
+### 무손실
+색과 화질을 원본과 똑같이 유지하려면 `무손실`을 켭니다. 스크린샷, 로고, 글자가 많은 이미지에 알맞고, 사진은 용량이 크게 늘 수 있습니다.
+
+| 포맷 | 무손실 |
+|---|---|
+| PNG | 항상 무손실 |
+| ICO | 압축은 항상 무손실 (크기는 줄어듦) |
+| WebP, AVIF, HEIC | 선택 가능 |
+| PDF | 선택 가능. 끄면 WebP·AVIF·HEIC만 JPG(품질 95)로 담고, PNG와 일반 JPG는 항상 원본 화질로 담습니다 |
+| JPG | 불가능 |
+
+손실로 저장하면 색 정보가 절반 해상도로 줄어 얇은 색 선이나 작은 글자의 색이 옅어질 수 있습니다. 품질을 100으로 올려도 이 점은 같습니다.
+색 프로필이 들어 있는 이미지는 무손실이어도 먼저 sRGB로 바꿔 저장합니다.
+
 ### 파일 이름 규칙
 아래 항목과 원하는 글자를 섞어 정합니다. 첫 번째 파일의 결과 이름이 바로 아래에 미리 표시됩니다.
 
@@ -108,6 +122,7 @@ python -m venv .venv
 ## 사용한 라이브러리
 - [Pillow](https://python-pillow.github.io/): 이미지 처리 (MIT-CMU)
 - [pillow-heif](https://github.com/bigcat88/pillow_heif): HEIC 읽기·쓰기
+- [imagecodecs](https://github.com/cgohlke/imagecodecs): AVIF 무손실 저장 (BSD-3-Clause)
 - [PyMuPDF](https://github.com/pymupdf/PyMuPDF): PDF 처리 (AGPL-3.0)
 - [PySide6](https://doc.qt.io/qtforpython-6/): Qt6 GUI (LGPL-3.0)
 - [PyInstaller](https://github.com/pyinstaller/pyinstaller): exe 패키징

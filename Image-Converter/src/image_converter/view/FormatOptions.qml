@@ -60,8 +60,11 @@ GridLayout {
     Label { text: "품질"; opacity: 0.7; visible: qualityRow.visible }
     RowLayout {
         id: qualityRow
-        visible: root.options.usesQuality
+        visible: root.options.usesQuality || root.options.canBeLossless
+        spacing: 12
         Slider {
+            visible: root.options.usesQuality
+            enabled: !(root.options.lossless && root.options.canBeLossless)
             // 스타일이 막대를 여백과 손잡이 반지름만큼 안쪽에서 시작하므로, 막대가 다른 설정과 같은 위치에서 시작하게 당긴다
             Layout.leftMargin: -(leftPadding + handle.width / 2)
             Layout.preferredWidth: 260
@@ -72,7 +75,18 @@ GridLayout {
             value: root.options.quality
             onMoved: root.options.quality = value
         }
-        Label { text: root.options.quality }
+        Label {
+            visible: root.options.usesQuality
+            Layout.preferredWidth: 28 // 숫자 자릿수가 바뀌어도 체크박스가 움직이지 않게 한다
+            enabled: !(root.options.lossless && root.options.canBeLossless)
+            text: root.options.quality
+        }
+        CheckBox {
+            visible: root.options.canBeLossless
+            text: "무손실"
+            checked: root.options.lossless
+            onToggled: root.options.lossless = checked
+        }
     }
 
     Label {
