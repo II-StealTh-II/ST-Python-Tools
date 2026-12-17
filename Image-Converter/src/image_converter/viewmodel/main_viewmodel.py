@@ -131,6 +131,13 @@ class MainViewModel(QObject):
             del self._files[index]
             self.filesChanged.emit()
 
+    @Slot(list)
+    def removePaths(self, paths: list[str]) -> None:
+        """목록에서만 뺀다. 원본 파일은 건드리지 않는다."""
+        removed = {Path(path) for path in paths}
+        self._files = [path for path in self._files if path not in removed]
+        self.filesChanged.emit()
+
     @Slot(int, int)
     def move(self, index: int, offset: int) -> None:
         """합칠 순서를 바꾼다."""

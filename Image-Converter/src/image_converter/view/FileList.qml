@@ -1,4 +1,4 @@
-// 변환할 파일 목록: 끌어다 놓기, 다중 선택(클릭, Ctrl·Shift+클릭, Ctrl+A), 우클릭 메뉴
+// 변환할 파일 목록: 끌어다 놓기, 다중 선택(클릭, Ctrl·Shift+클릭, Ctrl+A), Enter로 열기, Delete로 제거, 우클릭 메뉴
 import QtQuick
 import QtQuick.Controls
 
@@ -41,6 +41,11 @@ Rectangle {
         targets.filter(file => !Qt.openUrlExternally(file.url)).forEach(file => vm.reportOpenFailure(file.name))
     }
 
+    function removeSelected() {
+        if (!vm.busy && selectedPaths.length > 0)
+            vm.removePaths(selectedPaths)
+    }
+
     function openSelected() {
         if (selectedPaths.length > confirmOpenCount)
             confirmOpenDialog.open()
@@ -58,6 +63,8 @@ Rectangle {
         }
     }
 
+    Keys.onDeletePressed: removeSelected()
+
     radius: 6
     color: "transparent"
     border.width: dropArea.containsDrag ? 2 : 1
@@ -70,6 +77,14 @@ Rectangle {
         MenuItem {
             text: "폴더 열기"
             onTriggered: root.openFoldersRequested([...new Set(root.selectedFiles().map(file => file.folderUrl))])
+        }
+        MenuSeparator {}
+        MenuItem {
+            text: `목록에서 제거${fileMenu.countText}`
+            enabled: !root.vm.busy
+            opacity: enabled ? 1 : 0.4
+            palette.text: "#C42B1C"
+            onTriggered: root.removeSelected()
         }
     }
 
